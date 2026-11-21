@@ -16,6 +16,7 @@ select = [
     "SIM",      # simplify
     "PL",       # pylint
     "RUF",      # ruff-specific
+    "D",        # pydocstyle (docstrings, NumPy convention)
 ]
 ignore = [
     # The PARI/GP keyword lists are written as prose blocks and split on
@@ -23,6 +24,9 @@ ignore = [
     # paragraphs into five screens of quoted strings.
     "SIM905",
 ]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
 
 [tool.ruff.format]
 quote-style = "double"
@@ -32,3 +36,4 @@ quote-style = "double"
 # are longer than the limit and cannot be wrapped without changing the output
 # or making the template unreadable.
 "tools/gen_xml.py" = ["E501"]
+"tests/*" = ["D103"]

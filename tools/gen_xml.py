@@ -68,11 +68,23 @@ def harvest(gp="gp"):
 
 
 def lst(name, items):
+    """Return the XML ``<list>`` element that holds one group of keywords.
+
+    Each item is HTML-escaped and indented to sit inside the generated
+    ``<highlighting>`` block.
+    """
     body = "\n".join(f"      <item>{html.escape(i)}</item>" for i in items)
     return f'    <list name="{name}">\n{body}\n    </list>'
 
 
 def main():
+    """Write the PARI/GP syntax definition XML file and report its size.
+
+    The gp executable is taken from ``sys.argv[1]`` (default ``gp``) and the
+    output path from ``sys.argv[2]`` (default ``pari-gp.xml``). The function
+    list comes from :func:`harvest`, minus the words already listed in the
+    control-flow, constant and default groups.
+    """
     gp = sys.argv[1] if len(sys.argv) > 1 else "gp"
     fns = harvest(gp)
     known = set(CONTROL) | set(CONSTANTS) | set(DEFAULTS)

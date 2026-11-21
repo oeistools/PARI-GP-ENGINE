@@ -37,6 +37,20 @@ def outside_fences(lines):
 
 
 def check(path, fix=False):
+    """Return the whitespace problems found in a Markdown file.
+
+    Parameters
+    ----------
+    path : str
+        Markdown file to read, as UTF-8.
+    fix : bool, optional
+        If true and problems were found, rewrite the file with them fixed.
+
+    Returns
+    -------
+    list of tuple
+        ``(line, rule, message)`` for each problem, with ``line`` 1-based.
+    """
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
     lines = text.split("\n")
@@ -86,6 +100,12 @@ def check(path, fix=False):
 
 
 def main():
+    """Run the checker on the files named in ``sys.argv`` and return the exit status.
+
+    ``--fix`` rewrites the files instead of only reporting. Returns 0 when no
+    problem is found (or all were fixed), 1 when problems remain, and 2 when no
+    file is given.
+    """
     args = sys.argv[1:]
     fix = "--fix" in args
     files = [a for a in args if a != "--fix"]
