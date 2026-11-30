@@ -1,0 +1,10 @@
+---
+title: "Export without a value"
+engine: pari-gp
+format: html
+---
+
+```{gp}
+#| export: none.json
+\\ only a comment: no statement, so no value to export
+```

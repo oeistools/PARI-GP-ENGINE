@@ -24,6 +24,12 @@ All notable changes to this project are documented here. The format follows
   signature and gp's short help, and `catalog/pari-gp.tmLanguage.json`, a
   TextMate grammar (`source.gp`) with the same word lists as `pari-gp.xml`.
   `tools/gen_catalog.py` asks gp for all the help in one session.
+- `#| export: file.json` or `file.csv` writes the value of a cell's last
+  statement to a file next to the document (decision of the user,
+  2026-11-30). In JSON, integers a JavaScript number cannot hold exactly,
+  reals, fractions and polynomials are strings in gp's notation, so nothing
+  loses precision; a matrix is an array of its rows. The conversion runs in
+  gp, through helpers named with the run's nonce.
 
 ### Changed
 

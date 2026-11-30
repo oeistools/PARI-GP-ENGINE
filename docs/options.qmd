@@ -15,6 +15,7 @@ cell.
 | `output` | both | `true` | Show what gp printed. `asis` inserts it as raw markdown; `latex` shows the last result as a formula. |
 | `error` | both | `false` | `true` renders gp errors into the document; `false` stops the render. |
 | `warning` | both | `true` | `false` hides gp's `*** Warning:` messages. |
+| `export` | cell | — | Write the cell's last value to a `.json` or `.csv` file. |
 | `include` | both | `true` | `false` drops the cell from the output entirely — it still runs. |
 | `classes` | cell | — | Extra CSS classes for the code block. |
 | `filename` | cell | — | Filename label above the code block. |
@@ -99,6 +100,25 @@ shows `x` as a formula wherever it is called, as display maths in a cell and
 as inline maths in prose (`` `{gp} tex(1/3)` ``). Matrices become a `pmatrix`
 environment and PARI's `\*` products are dropped, so the formulas work both
 with MathJax and in a PDF (amsmath). Defining your own `tex` replaces it.
+
+### `export: file.json` / `export: file.csv`
+
+Writes the value of the cell's last statement (gp's `%`, which `a = v;` sets
+too) to a file next to the document, for other programs to read; the cell is
+shown as usual. In JSON, an integer below 2^53 is a number and anything else
+(a larger integer, a real, a fraction, a polynomial) a string in gp's own
+notation, so nothing loses precision; vectors are arrays and a matrix is an
+array of its rows. In CSV, a matrix or a vector of vectors gives one line per
+row and a vector one value per line, quoted when it holds a comma or a quote.
+A cell with no statement at all stops the render. To publish the file with a
+website, list it under `resources:`.
+
+```` markdown
+```{gp}
+#| export: primes.csv
+primes(10)
+```
+````
 
 ### `include: false`
 

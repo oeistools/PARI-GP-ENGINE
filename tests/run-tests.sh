@@ -212,6 +212,24 @@ run_case latex \
   absent  'quarto-pari-gp'                         'no marker is left in the page' \
   absent  'qpg_'                                   'no helper variable shows'
 
+run_case export \
+  present '<code>[1152921504606846976, 7, 1/3' 'an exported result is still shown'
+if [ -z "$FILTER" ] || [[ "export" == *"$FILTER"* ]]; then
+  if python3 - <<'PY'
+import json
+data = json.load(open("tests/cases/export-data.json", encoding="utf-8"))
+assert data[0] == "1152921504606846976" and data[1] == 7 and data[2] == "1/3"
+assert data[3] == [[1, 2], [3, 4]] and data[4] == 'a "quoted" text'
+assert open("tests/cases/export-table.csv").read() == '1,2\n3,"a, b"\n'
+assert open("tests/cases/export-primes.csv").read() == "2\n3\n5\n7\n11\n"
+PY
+  then
+    green "  PASS  export: writes JSON (big integers as text) and CSV"; PASS=$((PASS+1))
+  else
+    red   "  FAIL  the exported files are not as expected"; FAIL=$((FAIL+1))
+  fi
+fi
+
 # The error case must make the render fail.
 if [ -z "$FILTER" ] || [[ "fail-on-error" == *"$FILTER"* ]]; then
   echo "• fail-on-error"
@@ -242,7 +260,9 @@ fi
 
 # An invalid front-matter option stops the render and names the option.
 for bad in "bad-config|timeout: -10|positive number of seconds" \
-           "bad-stacksize|stacksize: |a size such as"; do
+           "bad-stacksize|stacksize: |a size such as" \
+           "export-no-result|export: none.json|has no statement" \
+           "export-bad-file|export: \"data.txt\"|ending in .json or .csv"; do
   IFS='|' read -r name option expected <<<"$bad"
   [ -n "$FILTER" ] && [[ "$name" != *"$FILTER"* ]] && continue
   echo "• $name"

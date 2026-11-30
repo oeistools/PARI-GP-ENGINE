@@ -1,0 +1,10 @@
+---
+title: "Export to a bad file"
+engine: pari-gp
+format: html
+---
+
+```{gp}
+#| export: data.txt
+5
+```

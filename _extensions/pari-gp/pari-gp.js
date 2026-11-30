@@ -89,6 +89,13 @@ function readConfig(metadata) {
   cfg.include = asBool(m.include, cfg.include);
   return cfg;
 }
+function exportFile(v) {
+  if (v === void 0 || v === null || v === false) return void 0;
+  if (typeof v !== "string" || !/\.(json|csv)$/i.test(v)) {
+    throw badOption("export", v, "a file name ending in .json or .csv");
+  }
+  return v;
+}
 function readCellOptions(raw, cfg) {
   const o = raw ?? {};
   let output = cfg.output;
@@ -104,6 +111,7 @@ function readCellOptions(raw, cfg) {
     include: asBool(o.include, cfg.include),
     classes: asStringArray(o.classes)?.map((c) => c.replace(/^\./, "")) ?? [],
     filename: typeof o.filename === "string" ? o.filename : void 0,
+    export: exportFile(o.export),
     label: typeof o.label === "string" ? o.label : void 0,
     figCap: typeof o["fig-cap"] === "string" ? o["fig-cap"] : void 0,
     figAlt: typeof o["fig-alt"] === "string" ? o["fig-alt"] : void 0,
@@ -144,6 +152,7 @@ function buildScript(codes, nonce, cfg) {
     lines.push(`default(seriesprecision, ${cfg.seriesprecision});`);
   }
   lines.push(`tex(x) = print("${texMark(nonce)}", strtex(x), "${texEnd(nonce)}"); return();`);
+  lines.push(...exportHelpers(nonce));
   if (cfg.prelude) lines.push(cfg.prelude);
   lines.push(`print("${sentinel(nonce, -1)}")`);
   codes.forEach((code, i) => {
@@ -231,6 +240,63 @@ function applyLastLatex(output, nonce) {
   lines.pop();
   return lines.join("\n") + `
 ${texMark(nonce)}${texText}${texEnd(nonce)}`;
+}
+function exportMark(nonce, part) {
+  return `<<<quarto-pari-gp-export-${part}:${nonce}>>>`;
+}
+function exportHelpers(n) {
+  return [
+    String.raw`qpg_jstr_${n}(s) = Str("\"", strjoin(strsplit(strjoin(` + String.raw`strsplit(s, "\\"), "\\\\"), "\""), "\\\""), "\"");`,
+    String.raw`qpg_json_${n}(x) = my(t = type(x)); if(t == "t_INT", ` + String.raw`if(abs(x) < 2^53, Str(x), qpg_jstr_${n}(Str(x))), ` + String.raw`t == "t_VEC" || t == "t_COL" || t == "t_LIST", ` + String.raw`Str("[", strjoin(apply(qpg_json_${n}, Vec(x)), ","), "]"), ` + String.raw`t == "t_MAT", Str("[", strjoin(vector(matsize(x)[1], i, ` + String.raw`qpg_json_${n}(x[i, ])), ","), "]"), ` + String.raw`t == "t_STR", qpg_jstr_${n}(x), qpg_jstr_${n}(Str(x)));`,
+    String.raw`qpg_field_${n}(v) = my(s = if(type(v) == "t_STR", v, Str(v))); ` + String.raw`if(#strsplit(s, ",") > 1 || #strsplit(s, "\"") > 1, ` + String.raw`Str("\"", strjoin(strsplit(s, "\""), "\"\""), "\""), s);`,
+    String.raw`qpg_row_${n}(v) = strjoin(apply(qpg_field_${n}, Vec(v)), ",");`,
+    String.raw`qpg_csv_${n}(x) = my(t = type(x)); if(t == "t_MAT", ` + String.raw`strjoin(vector(matsize(x)[1], i, qpg_row_${n}(x[i, ])), "\n"), ` + String.raw`t == "t_VEC" || t == "t_COL" || t == "t_LIST", my(v = Vec(x)); ` + String.raw`if(#v && type(v[1]) == "t_VEC", strjoin(apply(qpg_row_${n}, v), ` + String.raw`"\n"), strjoin(apply(qpg_field_${n}, v), "\n")), qpg_field_${n}(x));`
+  ];
+}
+function exportCell(code, file, nonce) {
+  const fn = file.toLowerCase().endsWith(".csv") ? "qpg_csv" : "qpg_json";
+  const none = exportMark(nonce, "none");
+  return [
+    `"${none}"`,
+    code.endsWith("\n") ? code.slice(0, -1) : code,
+    `if(type(%) == "t_STR" && % == "${none}", print("${none}"), print("${exportMark(nonce, "start")}", ${fn}_${nonce}(%), "${exportMark(nonce, "end")}"));`
+  ].join("\n");
+}
+function takeExport(output, nonce) {
+  const none = exportMark(nonce, "none");
+  output = output.replace(`"${none}"
+`, "").replace(`"${none}"`, "");
+  if (output.includes(none)) {
+    return {
+      output: output.replace(`${none}
+`, "").replace(none, ""),
+      data: null
+    };
+  }
+  const start = exportMark(nonce, "start");
+  const end = exportMark(nonce, "end");
+  const at = output.lastIndexOf(start);
+  const stop = at === -1 ? -1 : output.indexOf(end, at);
+  if (stop === -1) return {
+    output,
+    data: null
+  };
+  return {
+    output: output.slice(0, at) + output.slice(stop + end.length).replace(/^\r?\n/, ""),
+    data: output.slice(at + start.length, stop)
+  };
+}
+function writeExport(file, data, cwd, line) {
+  const where = line ? ` (cell at line ${line})` : "";
+  if (data === null) {
+    throw new Error(`pari-gp: "export: ${file}"${where} needs a value to export, but the cell has no statement (only comments or nothing). The value exported is that of the cell's last statement, as gp's % gives it.`);
+  }
+  let text = data.trim();
+  if (/\.json$/i.test(file)) {
+    text = JSON.stringify(JSON.parse(text), null, 2);
+  }
+  const path = file.startsWith("/") ? file : `${cwd}/${file}`;
+  Deno.writeTextFileSync(path, text + "\n");
 }
 function sentinel(nonce, i) {
   return `<<<quarto-pari-gp:${nonce}:${i}>>>`;
@@ -616,7 +682,10 @@ var pariGpEngine = {
         cells.forEach((c, i) => {
           if (c.gp) {
             if (!c.opts.eval) return;
-            const source = c.cell.source.value;
+            let source = c.cell.source.value;
+            if (c.opts.export) {
+              source = exportCell(source, c.opts.export, nonce);
+            }
             toRun.push(c.opts.output === "latex" ? latexCell(source, nonce) : source);
             return;
           }
@@ -662,6 +731,11 @@ var pariGpEngine = {
           }
           const code = c.cell.source.value;
           let result2 = c.opts.eval ? run.outputs[runIndex++] : void 0;
+          if (result2 !== void 0 && c.opts.export) {
+            const taken = takeExport(result2, nonce);
+            result2 = taken.output;
+            writeExport(c.opts.export, taken.data, options.cwd, c.cell.cellStartLine);
+          }
           if (result2 !== void 0 && c.opts.output === "latex") {
             result2 = applyLastLatex(result2, nonce);
           }

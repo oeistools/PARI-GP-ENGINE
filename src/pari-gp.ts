@@ -181,10 +181,20 @@ interface CellOptions {
   include: boolean;
   classes: string[];
   filename?: string;
+  export?: string;
   label?: string;
   figCap?: string;
   figAlt?: string;
   figWidth?: string;
+}
+
+/** The `export:` file of a cell: a .json or .csv path, or undefined. */
+function exportFile(v: unknown): string | undefined {
+  if (v === undefined || v === null || v === false) return undefined;
+  if (typeof v !== "string" || !/\.(json|csv)$/i.test(v)) {
+    throw badOption("export", v, "a file name ending in .json or .csv");
+  }
+  return v;
 }
 
 function readCellOptions(
@@ -206,6 +216,7 @@ function readCellOptions(
     include: asBool(o.include, cfg.include),
     classes: asStringArray(o.classes)?.map((c) => c.replace(/^\./, "")) ?? [],
     filename: typeof o.filename === "string" ? o.filename : undefined,
+    export: exportFile(o.export),
     label: typeof o.label === "string" ? o.label : undefined,
     figCap: typeof o["fig-cap"] === "string" ? o["fig-cap"] : undefined,
     figAlt: typeof o["fig-alt"] === "string" ? o["fig-alt"] : undefined,
@@ -253,6 +264,7 @@ function buildScript(codes: string[], nonce: string, cfg: GpConfig): string {
   lines.push(
     `tex(x) = print("${texMark(nonce)}", strtex(x), "${texEnd(nonce)}"); return();`,
   );
+  lines.push(...exportHelpers(nonce));
   if (cfg.prelude) lines.push(cfg.prelude);
   // Everything gp says while setting up (notably the "new stack size"
   // warning) belongs to no cell; this sentinel lets us drop it.
@@ -374,6 +386,112 @@ function applyLastLatex(output: string, nonce: string): string {
   }
   lines.pop();
   return lines.join("\n") + `\n${texMark(nonce)}${texText}${texEnd(nonce)}`;
+}
+
+function exportMark(nonce: string, part: "start" | "end" | "none"): string {
+  return `<<<quarto-pari-gp-export-${part}:${nonce}>>>`;
+}
+
+/**
+ * gp functions that write a value as JSON or CSV, named with the run's nonce
+ * so they cannot clash with the document's own. In JSON, an integer that a
+ * JavaScript number holds exactly (below 2^53) is a number; anything else
+ * (a larger integer, a real, a fraction, a polynomial) is a string in gp's
+ * own notation, so no precision is lost. Vectors and columns are arrays, a
+ * matrix an array of its rows.
+ */
+function exportHelpers(n: string): string[] {
+  // String.raw keeps gp's backslashes as written: "\"" is a quote, "\\" a
+  // backslash and "\n" a newline, inside gp strings.
+  return [
+    String.raw`qpg_jstr_${n}(s) = Str("\"", strjoin(strsplit(strjoin(` +
+    String.raw`strsplit(s, "\\"), "\\\\"), "\""), "\\\""), "\"");`,
+    String.raw`qpg_json_${n}(x) = my(t = type(x)); if(t == "t_INT", ` +
+    String.raw`if(abs(x) < 2^53, Str(x), qpg_jstr_${n}(Str(x))), ` +
+    String.raw`t == "t_VEC" || t == "t_COL" || t == "t_LIST", ` +
+    String.raw`Str("[", strjoin(apply(qpg_json_${n}, Vec(x)), ","), "]"), ` +
+    String.raw`t == "t_MAT", Str("[", strjoin(vector(matsize(x)[1], i, ` +
+    String.raw`qpg_json_${n}(x[i, ])), ","), "]"), ` +
+    String.raw`t == "t_STR", qpg_jstr_${n}(x), qpg_jstr_${n}(Str(x)));`,
+    String.raw`qpg_field_${n}(v) = my(s = if(type(v) == "t_STR", v, Str(v))); ` +
+    String.raw`if(#strsplit(s, ",") > 1 || #strsplit(s, "\"") > 1, ` +
+    String.raw`Str("\"", strjoin(strsplit(s, "\""), "\"\""), "\""), s);`,
+    String.raw`qpg_row_${n}(v) = strjoin(apply(qpg_field_${n}, Vec(v)), ",");`,
+    String.raw`qpg_csv_${n}(x) = my(t = type(x)); if(t == "t_MAT", ` +
+    String.raw`strjoin(vector(matsize(x)[1], i, qpg_row_${n}(x[i, ])), "\n"), ` +
+    String.raw`t == "t_VEC" || t == "t_COL" || t == "t_LIST", my(v = Vec(x)); ` +
+    String.raw`if(#v && type(v[1]) == "t_VEC", strjoin(apply(qpg_row_${n}, v), ` +
+    String.raw`"\n"), strjoin(apply(qpg_field_${n}, v), "\n")), qpg_field_${n}(x));`,
+  ];
+}
+
+/**
+ * An `export:` cell: a marker string as a result before the code, then the
+ * value of the cell's last statement (gp's `%`, set even by `a = 5;`) as
+ * JSON or CSV. If `%` is still the marker, the cell had no statement at all
+ * (gp keeps `%` from earlier cells, so without the marker an earlier value
+ * would be exported). The marker's own output line is removed by
+ * takeExport().
+ */
+function exportCell(code: string, file: string, nonce: string): string {
+  const fn = file.toLowerCase().endsWith(".csv") ? "qpg_csv" : "qpg_json";
+  const none = exportMark(nonce, "none");
+  return [
+    `"${none}"`,
+    code.endsWith("\n") ? code.slice(0, -1) : code,
+    `if(type(%) == "t_STR" && % == "${none}", print("${none}"), ` +
+    `print("${exportMark(nonce, "start")}", ${fn}_${nonce}(%), ` +
+    `"${exportMark(nonce, "end")}"));`,
+  ].join("\n");
+}
+
+/**
+ * Take the export block out of a cell's output; return the output without
+ * it and the exported text (null if the cell had no result).
+ */
+function takeExport(
+  output: string,
+  nonce: string,
+): { output: string; data: string | null } {
+  const none = exportMark(nonce, "none");
+  // the marker value gp printed (quoted) before the code
+  output = output.replace(`"${none}"\n`, "").replace(`"${none}"`, "");
+  // printed again (unquoted) after the code: the cell had no statement
+  if (output.includes(none)) {
+    return { output: output.replace(`${none}\n`, "").replace(none, ""), data: null };
+  }
+  const start = exportMark(nonce, "start");
+  const end = exportMark(nonce, "end");
+  const at = output.lastIndexOf(start);
+  const stop = at === -1 ? -1 : output.indexOf(end, at);
+  if (stop === -1) return { output, data: null };
+  return {
+    output: output.slice(0, at) + output.slice(stop + end.length).replace(/^\r?\n/, ""),
+    data: output.slice(at + start.length, stop),
+  };
+}
+
+/** Write an exported result next to the document; JSON is validated. */
+function writeExport(
+  file: string,
+  data: string | null,
+  cwd: string,
+  line?: number,
+): void {
+  const where = line ? ` (cell at line ${line})` : "";
+  if (data === null) {
+    throw new Error(
+      `pari-gp: "export: ${file}"${where} needs a value to export, but the ` +
+        `cell has no statement (only comments or nothing). The value ` +
+        `exported is that of the cell's last statement, as gp's % gives it.`,
+    );
+  }
+  let text = data.trim();
+  if (/\.json$/i.test(file)) {
+    text = JSON.stringify(JSON.parse(text), null, 2);
+  }
+  const path = file.startsWith("/") ? file : `${cwd}/${file}`;
+  Deno.writeTextFileSync(path, text + "\n");
 }
 
 function sentinel(nonce: string, i: number): string {
@@ -866,7 +984,10 @@ const pariGpEngine: ExecutionEngineDiscovery = {
         cells.forEach((c, i) => {
           if (c.gp) {
             if (!c.opts.eval) return;
-            const source = c.cell.source.value;
+            let source = c.cell.source.value;
+            if (c.opts.export) {
+              source = exportCell(source, c.opts.export, nonce);
+            }
             toRun.push(
               c.opts.output === "latex" ? latexCell(source, nonce) : source,
             );
@@ -931,6 +1052,11 @@ const pariGpEngine: ExecutionEngineDiscovery = {
           }
           const code = c.cell.source.value;
           let result = c.opts.eval ? run.outputs[runIndex++] : undefined;
+          if (result !== undefined && c.opts.export) {
+            const taken = takeExport(result, nonce);
+            result = taken.output;
+            writeExport(c.opts.export, taken.data, options.cwd, c.cell.cellStartLine);
+          }
           if (result !== undefined && c.opts.output === "latex") {
             result = applyLastLatex(result, nonce);
           }
