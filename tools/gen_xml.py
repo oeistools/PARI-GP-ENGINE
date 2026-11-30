@@ -51,15 +51,20 @@ def ask(gp, query):
 def topics(gp="gp"):
     """Return the numbers of the help topics that list functions.
 
-    Only for a gp without ``? *`` (see :func:`harvest`). Read from gp's own
-    ``?`` list rather than assumed; topic 0 (the user's own functions) and
-    the one about the PARI community list no built-in functions.
+    Only when ``? *`` does not list the functions (see :func:`harvest`).
+    Read from gp's own numbered list rather than assumed: up to 2.17 ``?``
+    shows it, and 2.19 moved it to ``? *``. Topic 0 (the user's own
+    functions) and the one about the PARI community list no built-in
+    functions.
     """
-    found = [
-        int(m.group(1))
-        for m in re.finditer(r"^\s*(\d+):\s*(.*)$", ask(gp, "?"), re.M)
-        if int(m.group(1)) > 0 and "community" not in m.group(2).lower()
-    ]
+    listing = ask(gp, "?") + "\n" + ask(gp, "? *")
+    found = sorted(
+        {
+            int(m.group(1))
+            for m in re.finditer(r"^\s*(\d+):\s*(.*)$", listing, re.M)
+            if int(m.group(1)) > 0 and "community" not in m.group(2).lower()
+        }
+    )
     return found or list(range(1, 18))
 
 
@@ -94,11 +99,15 @@ def harvest(gp="gp"):
         factorlimit RETURN Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec GMP
         MPIR version single multi""".split()
     )
-    toks = words(ask(gp, "? *")) - banner
+    star = ask(gp, "? *")
+    toks = words(star) - banner
     source = "? *"
     if len(toks) < MIN_FUNCTIONS:
-        toks, source = set(), "the help topics"
-        for n in topics(gp):
+        # what this gp's "? *" says instead goes to the log
+        print(star.strip(), file=sys.stderr)
+        numbers = topics(gp)
+        toks, source = set(), f"help topics {numbers}"
+        for n in numbers:
             toks |= words(ask(gp, f"?{n}"))
     toks |= words(ask(gp, "?."))
     toks -= banner
