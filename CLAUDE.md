@@ -76,9 +76,12 @@ backticks, which a shell would run as command substitution.
 
 ## Where things stand
 
-**The project is finished.** v0.2.2 (2026-09-25) is the last release: it
-fixes inline code taking a code span that shows a fence for an expression,
-and makes the freeze test able to fail. Before it came v0.2.1 (2026-09-23), a
+**v0.3.0 (2026-11-30) is the last release.** The project was reopened on
+2026-11-30 (the maintainer's decision, after a review) for five
+improvements, all in 0.3.0: LaTeX output, structured diagnostics, export to
+JSON/CSV, the editor catalog and CI on Windows, which found and fixed five
+Windows bugs. v0.2.2 (2026-09-25) fixed inline code taking a code span that
+shows a fence for an expression, and made the freeze test able to fail. Before it came v0.2.1 (2026-09-23), a
 CI-only follow-up to v0.2.0 the same day, which was itself the day after
 v0.1.0. Each was verified end to end rather than by a
 green workflow alone — the released extension is installed with `quarto add`

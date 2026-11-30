@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+LaTeX output, structured diagnostics, export to JSON and CSV, a function
+catalog for editors and a tested Windows path, plus the fixes they brought.
+
 ### Added
 
 - LaTeX output (decision of the user, 2026-11-30). `#| output: latex` shows a
