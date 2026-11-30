@@ -3,6 +3,7 @@
 
 import html
 import re
+import shlex
 import subprocess
 import sys
 
@@ -49,10 +50,13 @@ def harvest(gp="gp"):
     toks = set()
     for n in [*range(1, 18), "."]:
         try:
+            # stderr into stdout, as "2>&1" did, but without a shell:
+            # the same on Windows, and no quoting of the gp path
             out = subprocess.run(
-                ["sh", "-c", f"exec {gp} -f 2>&1"],
+                [*shlex.split(gp), "-f"],
                 input=f"?{n}\n",
-                capture_output=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
                 text=True,
                 timeout=60,
                 check=False,
@@ -90,8 +94,9 @@ def main():
     known = set(CONTROL) | set(CONSTANTS) | set(DEFAULTS)
     fns = [f for f in fns if f not in known]
     ver = subprocess.run(
-        ["sh", "-c", f"{gp} --version 2>&1"],
-        capture_output=True,
+        [*shlex.split(gp), "--version"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
         text=True,
         check=False,
     ).stdout

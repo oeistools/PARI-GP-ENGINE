@@ -283,6 +283,10 @@ async function runGp(
   // renders the same on every machine. Both go first so document-supplied
   // args can still override them.
   const gpArgs = ["-q", "-f", ...cfg.args].map(shellQuote).join(" ");
+  // The shell is here for "2>&1" alone: gp writes errors to stderr and
+  // results to stdout, and only one pipe for both keeps each error next to
+  // the cell that raised it. Deno.Command cannot give two streams one pipe,
+  // and reading them separately loses their order. Every word is quoted.
   const cmdline = `${shellQuote(cfg.path)} ${gpArgs} 2>&1`;
   const [exe, args] = Deno.build.os === "windows"
     ? ["cmd", ["/d", "/s", "/c", cmdline]]

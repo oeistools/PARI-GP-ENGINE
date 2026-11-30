@@ -14,6 +14,11 @@ All notable changes to this project are documented here. The format follows
   and `primelimit` sizes such as `64M`. A size that is not one (it went into a
   gp string as it was) can no longer inject gp code. Documented in the options
   page, with which precision holds when both are given.
+- `tools/gen_xml.py` runs gp without `sh -c`: Python merges the error stream
+  itself, so the generator no longer needs a POSIX shell (a step towards
+  Windows). The syntax definition it writes is unchanged. The engine keeps its
+  shell, for `2>&1` only: Deno cannot give gp's two streams one pipe, and only
+  one pipe keeps each error next to the cell that raised it.
 
 - The web no longer loads Google Fonts (sin-google-fonts.scss: \$web-font-path: false; no font links).
 
