@@ -172,10 +172,11 @@ lookarounds and `\s+` in `kInlineGp`, prose that shows a fence as
 `` ` ```{gp} ` `` matched as an inline expression and its text vanished from
 the page.
 
-**conda-forge has no PARI/GP 2.16.** The linux-64 versions are 2.9.x,
-2.11.x, 2.13.2/3, 2.15.2–5 and 2.17.1–3, which is why the CI matrix is
-2.13.3 / 2.15.5 / 2.17.3. The matrix regenerates `pari-gp.xml` from each gp
-rather than using the committed copy: the committed one comes from 2.17.
+**conda-forge has no PARI/GP 2.16 or 2.18.** The linux-64 versions are 2.9.x,
+2.11.x, 2.13.2/3, 2.15.2–5, 2.17.1–4 and 2.19.1, which is why the CI matrix
+is 2.13.3 / 2.15.5 / 2.17.3 / 2.19.1. The matrix regenerates `pari-gp.xml`
+from each gp rather than using the committed copy: the committed one comes
+from 2.17.
 
 **Test documents live under a Quarto project.** Rendering a `.qmd` from a
 directory that is not inside the project root makes Quarto fall back to

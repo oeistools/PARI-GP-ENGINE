@@ -33,7 +33,7 @@ factor(p - 1)
 | | |
 | --- | --- |
 | **Quarto** | 1.9 or newer |
-| **PARI/GP** | 2.13 or newer — CI tests 2.13.3, 2.15.5 and 2.17.3 |
+| **PARI/GP** | 2.13 or newer — CI tests 2.13.3, 2.15.5, 2.17.3 and 2.19.1 |
 | **Platforms** | Linux and macOS, both tested in CI; Windows is implemented (`cmd` instead of `/bin/sh`, `install.ps1`) but not tested there |
 | **Install** | `quarto add oeistools/PARI-GP-ENGINE` |
 | **Licence** | MIT — gp is run as an external program, so its GPL does not reach this code |
@@ -42,8 +42,8 @@ factor(p - 1)
 
 - **Quarto ≥ 1.9** — engine extensions do not exist in earlier versions.
 - **PARI/GP ≥ 2.13** — the `gp` executable must be on your `PATH` (or named
-  explicitly, see below). CI tests 2.13.3, 2.15.5 and 2.17.3; the shipped
-  `pari-gp.xml` lists the 2.17 function set, so on an older gp a handful of
+  explicitly, see below). CI tests 2.13.3, 2.15.5, 2.17.3 and 2.19.1; the
+  shipped `pari-gp.xml` lists the 2.17 function set, so on an older gp a handful of
   names it does not have are highlighted as functions anyway. Nothing else
   differs, and `make syntax` regenerates the list for whatever gp you have.
 
@@ -342,8 +342,8 @@ start-up code keeps gp's own chatter out of the first cell.
   rebuilds the engine from TypeScript and **fails if the committed
   `pari-gp.js` is out of date**, then runs the tests, renders the examples and
   installs the working tree as an extension. A second job in the same workflow
-  runs the suite against PARI/GP 2.13.3, 2.15.5 and 2.17.3 from conda-forge,
-  regenerating `pari-gp.xml` from each.
+  runs the suite against PARI/GP 2.13.3, 2.15.5, 2.17.3 and 2.19.1 from
+  conda-forge, regenerating `pari-gp.xml` from each.
 - [`clean-install.yml`](.github/workflows/clean-install.yml) installs the
   *published* release with `quarto add` and renders with it, once a week —
   which is what would notice a release broken by a newer Quarto or PARI/GP

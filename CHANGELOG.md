@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows
   Windows). The syntax definition it writes is unchanged. The engine keeps its
   shell, for `2>&1` only: Deno cannot give gp's two streams one pipe, and only
   one pipe keeps each error next to the cell that raised it.
+- CI also tests PARI/GP 2.19.1, the stable release since November 2026
+  (conda-forge has builds for Linux, macOS and Windows).
 
 - The web no longer loads Google Fonts (sin-google-fonts.scss: \$web-font-path: false; no font links).
 
