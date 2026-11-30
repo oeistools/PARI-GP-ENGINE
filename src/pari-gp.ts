@@ -172,7 +172,7 @@ function readConfig(metadata: Metadata | undefined): GpConfig {
 interface CellOptions {
   eval: boolean;
   echo: boolean;
-  output: boolean | "asis";
+  output: boolean | "asis" | "latex";
   error: boolean;
   include: boolean;
   classes: string[];
@@ -188,8 +188,9 @@ function readCellOptions(
   cfg: GpConfig,
 ): CellOptions {
   const o = raw ?? {};
-  let output: boolean | "asis" = cfg.output;
+  let output: boolean | "asis" | "latex" = cfg.output;
   if (o.output === "asis" || o.results === "asis") output = "asis";
+  else if (o.output === "latex") output = "latex";
   else if (o.output !== undefined) output = asBool(o.output, cfg.output);
 
   return {
@@ -243,6 +244,10 @@ function buildScript(codes: string[], nonce: string, cfg: GpConfig): string {
   if (cfg.seriesprecision !== undefined) {
     lines.push(`default(seriesprecision, ${cfg.seriesprecision});`);
   }
+  // tex(x) prints x as TeX between markers the engine turns into maths.
+  lines.push(
+    `tex(x) = print("${texMark(nonce)}", strtex(x), "${texEnd(nonce)}"); return();`,
+  );
   if (cfg.prelude) lines.push(cfg.prelude);
   // Everything gp says while setting up (notably the "new stack size"
   // warning) belongs to no cell; this sentinel lets us drop it.
@@ -256,6 +261,114 @@ function buildScript(codes: string[], nonce: string, cfg: GpConfig): string {
   });
   lines.push("quit");
   return lines.join("\n") + "\n";
+}
+
+function texMark(nonce: string): string {
+  return `<<<quarto-pari-gp-tex:${nonce}>>>`;
+}
+
+function texEnd(nonce: string): string {
+  return `<<<quarto-pari-gp-tex-end:${nonce}>>>`;
+}
+
+function lastMark(nonce: string, part: "tex" | "raw" | "end"): string {
+  return `<<<quarto-pari-gp-last-${part}:${nonce}>>>`;
+}
+
+/**
+ * The code run for an `output: latex` cell: the cell with results printed
+ * raw (one line each, as `print(%)` writes them), then its last result as
+ * TeX and as raw text, so the engine can tell whether the cell ended on a
+ * result (the raw text is the output's last line) and replace that line.
+ * `%` is stale or undefined when the cell ends with `;`; then nothing
+ * matches, or iferr swallows the error, and the output stays as it is.
+ */
+function latexCell(code: string, nonce: string): string {
+  const saved = `qpg_output_${nonce}`;
+  return [
+    `${saved} = default(output); default(output, 0);`,
+    code.endsWith("\n") ? code.slice(0, -1) : code,
+    `iferr(print("${lastMark(nonce, "tex")}", strtex(%), ` +
+    `"${lastMark(nonce, "raw")}", %, "${lastMark(nonce, "end")}"), ` +
+    `qpg_error_${nonce}, );`,
+    `default(output, ${saved});`,
+  ].join("\n");
+}
+
+/**
+ * TeX from gp's strtex(), made acceptable to MathJax and to LaTeX with
+ * amsmath: one line, no `\*` (PARI's discretionary product), and matrices
+ * as a pmatrix environment rather than plain TeX's \pmatrix{...\cr},
+ * which amsmath refuses.
+ */
+function cleanTex(tex: string): string {
+  let s = tex.replace(/\s*\n\s*/g, " ").replaceAll("\\*", " ").trim();
+  for (;;) {
+    const at = s.indexOf("\\pmatrix{");
+    if (at === -1) break;
+    const open = at + "\\pmatrix".length;
+    let depth = 0;
+    let end = -1;
+    for (let k = open; k < s.length; k++) {
+      if (s[k] === "{") depth++;
+      else if (s[k] === "}" && --depth === 0) {
+        end = k;
+        break;
+      }
+    }
+    if (end === -1) break;
+    const rows = s.slice(open + 1, end).trim().replace(/\\cr\s*$/, "")
+      .replaceAll("\\cr", " \\\\");
+    s = `${s.slice(0, at)}\\begin{pmatrix} ${rows.trim()} \\end{pmatrix}` +
+      s.slice(end + 1);
+  }
+  return s.replace(/ {2,}/g, " ");
+}
+
+/** Text and maths of one cell's output: tex() calls become formulas. */
+interface Piece {
+  text?: string;
+  math?: string;
+}
+
+function splitTex(output: string, nonce: string): Piece[] {
+  const pieces: Piece[] = [];
+  const mark = texMark(nonce);
+  const end = texEnd(nonce);
+  let rest = output;
+  for (;;) {
+    const at = rest.indexOf(mark);
+    const stop = at === -1 ? -1 : rest.indexOf(end, at);
+    if (stop === -1) break;
+    pieces.push({ text: rest.slice(0, at) });
+    pieces.push({ math: cleanTex(rest.slice(at + mark.length, stop)) });
+    rest = rest.slice(stop + end.length).replace(/^\r?\n/, "");
+  }
+  pieces.push({ text: rest });
+  return pieces.filter((p) => p.math !== undefined || trimOutput(p.text!) !== "");
+}
+
+/**
+ * For an `output: latex` cell, take out the block latexCell() appended and,
+ * if the output ends with the last result's raw text, put the TeX in its
+ * place.
+ */
+function applyLastLatex(output: string, nonce: string): string {
+  const tex = lastMark(nonce, "tex");
+  const at = output.lastIndexOf(tex);
+  if (at === -1) return output;
+  const raw = output.indexOf(lastMark(nonce, "raw"), at);
+  const end = output.indexOf(lastMark(nonce, "end"), raw);
+  if (raw === -1 || end === -1) return output;
+  const texText = output.slice(at + tex.length, raw);
+  const rawText = output.slice(raw + lastMark(nonce, "raw").length, end).trim();
+  const before = output.slice(0, at).replace(/\s+$/, "");
+  const lines = before.split(/\r?\n/);
+  if (rawText === "" || lines[lines.length - 1].trim() !== rawText) {
+    return before;
+  }
+  lines.pop();
+  return lines.join("\n") + `\n${texMark(nonce)}${texText}${texEnd(nonce)}`;
 }
 
 function sentinel(nonce: string, i: number): string {
@@ -273,10 +386,10 @@ async function runGp(
   codes: string[],
   cfg: GpConfig,
   cwd: string,
+  nonce: string,
 ): Promise<GpRun> {
   if (codes.length === 0) return { outputs: [], truncated: false };
 
-  const nonce = Math.random().toString(36).slice(2, 10);
   const script = buildScript(codes, nonce, cfg);
 
   // `-q` quiet (no banner/prompt), `-f` skip the user's gprc so a document
@@ -540,6 +653,7 @@ function emitCell(
   output: string | undefined,
   opts: CellOptions,
   emitFigure?: (svg: string, opts: CellOptions) => string,
+  nonce = "",
 ): string {
   if (!opts.include) return "";
 
@@ -559,10 +673,19 @@ function emitCell(
     } else if (opts.output === "asis") {
       parts.push("\n" + text + "\n");
     } else {
-      const kind = isGpError(text) ? "cell-output-error" : "cell-output-stdout";
-      parts.push(`\n::: {.cell-output .${kind}}\n`);
-      parts.push(codeBlock(text, ""));
-      parts.push(":::\n");
+      for (const piece of splitTex(text, nonce)) {
+        if (piece.math !== undefined) {
+          parts.push("\n::: {.cell-output .cell-output-display}\n");
+          parts.push(`$$\n${piece.math}\n$$\n`);
+          parts.push(":::\n");
+          continue;
+        }
+        const chunk = trimOutput(piece.text!);
+        const kind = isGpError(chunk) ? "cell-output-error" : "cell-output-stdout";
+        parts.push(`\n::: {.cell-output .${kind}}\n`);
+        parts.push(codeBlock(chunk, ""));
+        parts.push(":::\n");
+      }
     }
   }
 
@@ -697,19 +820,28 @@ const pariGpEngine: ExecutionEngineDiscovery = {
         // cells above it left behind.
         const inlineCounts = new Map<number, number>();
         const toRun: string[] = [];
+        const nonce = Math.random().toString(36).slice(2, 10);
         cells.forEach((c, i) => {
           if (c.gp) {
-            if (c.opts.eval) toRun.push(c.cell.source.value);
+            if (!c.opts.eval) return;
+            const source = c.cell.source.value;
+            toRun.push(
+              c.opts.output === "latex" ? latexCell(source, nonce) : source,
+            );
             return;
           }
           if (c.cell.cell_type === "raw") return; // the YAML front matter
           const exprs = findInlineExpressions(c.cell.sourceVerbatim.value);
           if (exprs.length === 0) return;
           inlineCounts.set(i, exprs.length);
-          for (const e of exprs) toRun.push(`print(${e})`);
+          // tex(...) prints its own formula; print() around it would add
+          // the 0 gp prints for a function that returns nothing
+          for (const e of exprs) {
+            toRun.push(/^tex\s*\(/.test(e) ? e : `print(${e})`);
+          }
         });
 
-        const run = await runGp(toRun, cfg, options.cwd);
+        const run = await runGp(toRun, cfg, options.cwd, nonce);
 
         // An SVG goes straight into an HTML page; every other format needs a
         // file on disk to point an image at.
@@ -741,15 +873,25 @@ const pariGpEngine: ExecutionEngineDiscovery = {
             if (n === 0) {
               out.push(c.cell.sourceVerbatim.value);
             } else {
+              // tex(x) inline is inline maths: $...$
               const values = run.outputs.slice(runIndex, runIndex + n)
-                .map((v) => trimOutput(v).replace(/\s*\n\s*/g, " "));
+                .map((v) =>
+                  splitTex(trimOutput(v), nonce).map((p) =>
+                    p.math !== undefined
+                      ? `$${p.math}$`
+                      : trimOutput(p.text!).replace(/\s*\n\s*/g, " ")
+                  ).join(" ").trim()
+                );
               runIndex += n;
               out.push(substituteInline(c.cell.sourceVerbatim.value, values));
             }
             continue;
           }
           const code = c.cell.source.value;
-          const result = c.opts.eval ? run.outputs[runIndex++] : undefined;
+          let result = c.opts.eval ? run.outputs[runIndex++] : undefined;
+          if (result !== undefined && c.opts.output === "latex") {
+            result = applyLastLatex(result, nonce);
+          }
 
           if (result !== undefined && isGpError(result) && !c.opts.error) {
             throw new Error(
@@ -761,7 +903,7 @@ const pariGpEngine: ExecutionEngineDiscovery = {
                 `rendered document instead of stopping.`,
             );
           }
-          out.push(emitCell(code, result, c.opts, emitFigure));
+          out.push(emitCell(code, result, c.opts, emitFigure, nonce));
         }
 
         if (run.truncated) {

@@ -91,6 +91,7 @@ function readCellOptions(raw, cfg) {
   const o = raw ?? {};
   let output = cfg.output;
   if (o.output === "asis" || o.results === "asis") output = "asis";
+  else if (o.output === "latex") output = "latex";
   else if (o.output !== void 0) output = asBool(o.output, cfg.output);
   return {
     eval: asBool(o.eval, cfg.eval),
@@ -139,6 +140,7 @@ function buildScript(codes, nonce, cfg) {
   if (cfg.seriesprecision !== void 0) {
     lines.push(`default(seriesprecision, ${cfg.seriesprecision});`);
   }
+  lines.push(`tex(x) = print("${texMark(nonce)}", strtex(x), "${texEnd(nonce)}"); return();`);
   if (cfg.prelude) lines.push(cfg.prelude);
   lines.push(`print("${sentinel(nonce, -1)}")`);
   codes.forEach((code, i) => {
@@ -148,15 +150,93 @@ function buildScript(codes, nonce, cfg) {
   lines.push("quit");
   return lines.join("\n") + "\n";
 }
+function texMark(nonce) {
+  return `<<<quarto-pari-gp-tex:${nonce}>>>`;
+}
+function texEnd(nonce) {
+  return `<<<quarto-pari-gp-tex-end:${nonce}>>>`;
+}
+function lastMark(nonce, part) {
+  return `<<<quarto-pari-gp-last-${part}:${nonce}>>>`;
+}
+function latexCell(code, nonce) {
+  const saved = `qpg_output_${nonce}`;
+  return [
+    `${saved} = default(output); default(output, 0);`,
+    code.endsWith("\n") ? code.slice(0, -1) : code,
+    `iferr(print("${lastMark(nonce, "tex")}", strtex(%), "${lastMark(nonce, "raw")}", %, "${lastMark(nonce, "end")}"), qpg_error_${nonce}, );`,
+    `default(output, ${saved});`
+  ].join("\n");
+}
+function cleanTex(tex) {
+  let s = tex.replace(/\s*\n\s*/g, " ").replaceAll("\\*", " ").trim();
+  for (; ; ) {
+    const at = s.indexOf("\\pmatrix{");
+    if (at === -1) break;
+    const open = at + "\\pmatrix".length;
+    let depth = 0;
+    let end = -1;
+    for (let k = open; k < s.length; k++) {
+      if (s[k] === "{") depth++;
+      else if (s[k] === "}" && --depth === 0) {
+        end = k;
+        break;
+      }
+    }
+    if (end === -1) break;
+    const rows = s.slice(open + 1, end).trim().replace(/\\cr\s*$/, "").replaceAll("\\cr", " \\\\");
+    s = `${s.slice(0, at)}\\begin{pmatrix} ${rows.trim()} \\end{pmatrix}` + s.slice(end + 1);
+  }
+  return s.replace(/ {2,}/g, " ");
+}
+function splitTex(output, nonce) {
+  const pieces = [];
+  const mark = texMark(nonce);
+  const end = texEnd(nonce);
+  let rest = output;
+  for (; ; ) {
+    const at = rest.indexOf(mark);
+    const stop = at === -1 ? -1 : rest.indexOf(end, at);
+    if (stop === -1) break;
+    pieces.push({
+      text: rest.slice(0, at)
+    });
+    pieces.push({
+      math: cleanTex(rest.slice(at + mark.length, stop))
+    });
+    rest = rest.slice(stop + end.length).replace(/^\r?\n/, "");
+  }
+  pieces.push({
+    text: rest
+  });
+  return pieces.filter((p) => p.math !== void 0 || trimOutput(p.text) !== "");
+}
+function applyLastLatex(output, nonce) {
+  const tex = lastMark(nonce, "tex");
+  const at = output.lastIndexOf(tex);
+  if (at === -1) return output;
+  const raw = output.indexOf(lastMark(nonce, "raw"), at);
+  const end = output.indexOf(lastMark(nonce, "end"), raw);
+  if (raw === -1 || end === -1) return output;
+  const texText = output.slice(at + tex.length, raw);
+  const rawText = output.slice(raw + lastMark(nonce, "raw").length, end).trim();
+  const before = output.slice(0, at).replace(/\s+$/, "");
+  const lines = before.split(/\r?\n/);
+  if (rawText === "" || lines[lines.length - 1].trim() !== rawText) {
+    return before;
+  }
+  lines.pop();
+  return lines.join("\n") + `
+${texMark(nonce)}${texText}${texEnd(nonce)}`;
+}
 function sentinel(nonce, i) {
   return `<<<quarto-pari-gp:${nonce}:${i}>>>`;
 }
-async function runGp(codes, cfg, cwd) {
+async function runGp(codes, cfg, cwd, nonce) {
   if (codes.length === 0) return {
     outputs: [],
     truncated: false
   };
-  const nonce = Math.random().toString(36).slice(2, 10);
   const script = buildScript(codes, nonce, cfg);
   const gpArgs = [
     "-q",
@@ -368,7 +448,7 @@ function emitFileFigure(path, opts) {
 :::
 `;
 }
-function emitCell(code, output, opts, emitFigure) {
+function emitCell(code, output, opts, emitFigure, nonce = "") {
   if (!opts.include) return "";
   const parts = [];
   if (opts.echo) {
@@ -388,12 +468,24 @@ function emitCell(code, output, opts, emitFigure) {
     } else if (opts.output === "asis") {
       parts.push("\n" + text + "\n");
     } else {
-      const kind = isGpError(text) ? "cell-output-error" : "cell-output-stdout";
-      parts.push(`
+      for (const piece of splitTex(text, nonce)) {
+        if (piece.math !== void 0) {
+          parts.push("\n::: {.cell-output .cell-output-display}\n");
+          parts.push(`$$
+${piece.math}
+$$
+`);
+          parts.push(":::\n");
+          continue;
+        }
+        const chunk = trimOutput(piece.text);
+        const kind = isGpError(chunk) ? "cell-output-error" : "cell-output-stdout";
+        parts.push(`
 ::: {.cell-output .${kind}}
 `);
-      parts.push(codeBlock(text, ""));
-      parts.push(":::\n");
+        parts.push(codeBlock(chunk, ""));
+        parts.push(":::\n");
+      }
     }
   }
   if (parts.length === 0) return "";
@@ -486,18 +578,23 @@ var pariGpEngine = {
         });
         const inlineCounts = /* @__PURE__ */ new Map();
         const toRun = [];
+        const nonce = Math.random().toString(36).slice(2, 10);
         cells.forEach((c, i) => {
           if (c.gp) {
-            if (c.opts.eval) toRun.push(c.cell.source.value);
+            if (!c.opts.eval) return;
+            const source = c.cell.source.value;
+            toRun.push(c.opts.output === "latex" ? latexCell(source, nonce) : source);
             return;
           }
           if (c.cell.cell_type === "raw") return;
           const exprs = findInlineExpressions(c.cell.sourceVerbatim.value);
           if (exprs.length === 0) return;
           inlineCounts.set(i, exprs.length);
-          for (const e of exprs) toRun.push(`print(${e})`);
+          for (const e of exprs) {
+            toRun.push(/^tex\s*\(/.test(e) ? e : `print(${e})`);
+          }
         });
-        const run = await runGp(toRun, cfg, options.cwd);
+        const run = await runGp(toRun, cfg, options.cwd, nonce);
         const htmlish = /html|revealjs|epub/i.test(options.format?.pandoc?.to ?? "html");
         const figuresDir = figureDir(options.target.input);
         const supporting = [];
@@ -523,14 +620,17 @@ var pariGpEngine = {
             if (n === 0) {
               out.push(c.cell.sourceVerbatim.value);
             } else {
-              const values = run.outputs.slice(runIndex, runIndex + n).map((v) => trimOutput(v).replace(/\s*\n\s*/g, " "));
+              const values = run.outputs.slice(runIndex, runIndex + n).map((v) => splitTex(trimOutput(v), nonce).map((p) => p.math !== void 0 ? `$${p.math}$` : trimOutput(p.text).replace(/\s*\n\s*/g, " ")).join(" ").trim());
               runIndex += n;
               out.push(substituteInline(c.cell.sourceVerbatim.value, values));
             }
             continue;
           }
           const code = c.cell.source.value;
-          const result2 = c.opts.eval ? run.outputs[runIndex++] : void 0;
+          let result2 = c.opts.eval ? run.outputs[runIndex++] : void 0;
+          if (result2 !== void 0 && c.opts.output === "latex") {
+            result2 = applyLastLatex(result2, nonce);
+          }
           if (result2 !== void 0 && isGpError(result2) && !c.opts.error) {
             throw new Error(`PARI/GP error in a {gp} cell${c.cell.cellStartLine ? ` at line ${c.cell.cellStartLine}` : ""}:
 
@@ -538,7 +638,7 @@ ${trimOutput(result2)}
 
 Set "#| error: true" on the cell (or "error: true" under "pari-gp:" in the front matter) to show the error in the rendered document instead of stopping.`);
           }
-          out.push(emitCell(code, result2, c.opts, emitFigure));
+          out.push(emitCell(code, result2, c.opts, emitFigure, nonce));
         }
         if (run.truncated) {
           throw new Error("PARI/GP exited before the end of the document. A cell most likely left a construct open (an unbalanced brace, bracket or string), or called quit().");

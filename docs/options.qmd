@@ -12,7 +12,7 @@ cell.
 | --- | --- | --- | --- |
 | `eval` | both | `true` | Run the cell. `false` shows the code without running it. |
 | `echo` | both | `true` | Show the source. |
-| `output` | both | `true` | Show what gp printed. `asis` inserts it as raw markdown. |
+| `output` | both | `true` | Show what gp printed. `asis` inserts it as raw markdown; `latex` shows the last result as a formula. |
 | `error` | both | `false` | `true` renders gp errors into the document; `false` stops the render. |
 | `include` | both | `true` | `false` drops the cell from the output entirely — it still runs. |
 | `classes` | cell | — | Extra CSS classes for the code block. |
@@ -75,6 +75,29 @@ can generate document structure:
 #| output: asis
 for (n = 3, 5, printf("- %d! = %d\n", n, n!))
 ```
+
+### `output: latex`
+
+The cell's last result is shown as a formula, typeset from gp's `strtex()`,
+instead of as text. Anything the cell printed before it stays text; a cell
+that ends with `;` has no result and shows nothing new. Results inside the
+cell print in gp's raw one-line form (`default(output, 0)`), which is restored
+afterwards.
+
+```` markdown
+```{gp}
+#| output: latex
+[1, 2; 3, 4]^2
+```
+````
+
+### `tex(x)`
+
+Not an option but a function the engine defines in every session: `tex(x)`
+shows `x` as a formula wherever it is called, as display maths in a cell and
+as inline maths in prose (`` `{gp} tex(1/3)` ``). Matrices become a `pmatrix`
+environment and PARI's `\*` products are dropped, so the formulas work both
+with MathJax and in a PDF (amsmath). Defining your own `tex` replaces it.
 
 ### `include: false`
 

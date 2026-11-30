@@ -176,6 +176,16 @@ sys.exit(not defs or any(d.startswith("/") for d in defs))' "$frz" 2>/dev/null; 
   fi
 fi
 
+run_case latex \
+  present '\frac{1}{3} x^2 + 1'                    'output: latex shows the last result as maths' \
+  present '\begin{pmatrix} 1&amp;2 \\ 3&amp;4 \end{pmatrix}' 'a matrix becomes a pmatrix environment' \
+  present 'before the matrix</code>'               'what the cell printed before stays text' \
+  present '\begin{pmatrix} 2&amp;3 \\ 3&amp;2 \\ 5&amp;1 \end{pmatrix}' 'tex() in a cell is display maths' \
+  present '<code>[5, 6]</code>'                    'a cell without the option is unchanged' \
+  present 'math inline">\(\frac{1}{3}\)</span> and a is 5' 'inline tex() is inline maths, nothing else' \
+  absent  'quarto-pari-gp'                         'no marker is left in the page' \
+  absent  'qpg_'                                   'no helper variable shows'
+
 # The error case must make the render fail.
 if [ -z "$FILTER" ] || [[ "fail-on-error" == *"$FILTER"* ]]; then
   echo "• fail-on-error"

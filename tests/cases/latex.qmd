@@ -1,0 +1,31 @@
+---
+title: "LaTeX output"
+engine: pari-gp
+format: html
+---
+
+```{gp}
+#| output: latex
+x^2/3 + 1
+```
+
+```{gp}
+#| output: latex
+print("before the matrix");
+[1,2;3,4]
+```
+
+```{gp}
+#| output: latex
+a = 5;
+```
+
+```{gp}
+tex(factor(360))
+```
+
+```{gp}
+[5,6]
+```
+
+One third is `{gp} tex(1/3)` and a is `{gp} a`.

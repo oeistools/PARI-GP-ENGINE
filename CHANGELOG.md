@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- LaTeX output (decision of the user, 2026-11-30). `#| output: latex` shows a
+  cell's last result as a formula, and `tex(x)`, a function every session now
+  has, shows any value as one, in a cell (display maths) or inline in prose
+  (`` `{gp} tex(1/3)` ``). Both come from gp's `strtex()`, with matrices
+  turned into a `pmatrix` environment and PARI's `\*` dropped, so the result
+  works with MathJax and in a PDF. A new test case covers both.
+
 ### Changed
 
 - Invalid front-matter options stop the render with a message naming the
