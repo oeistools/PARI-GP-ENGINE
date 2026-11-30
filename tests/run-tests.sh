@@ -191,6 +191,33 @@ if [ -z "$FILTER" ] || [[ "fail-on-error" == *"$FILTER"* ]]; then
   fi
 fi
 
+# A cell that runs past the timeout stops the render and says so, rather
+# than blaming an unbalanced cell (killing gp ends its output early).
+if [ -z "$FILTER" ] || [[ "timeout" == *"$FILTER"* ]]; then
+  echo "• timeout"
+  if quarto render tests/expect-fail/timeout.qmd --to html >/tmp/qpg-timeout.log 2>&1; then
+    red   "  FAIL  a cell past the timeout should stop the render"; FAIL=$((FAIL+1))
+  elif grep -q 'did not finish within 2s' /tmp/qpg-timeout.log; then
+    green "  PASS  a cell past the timeout is reported as a timeout"; PASS=$((PASS+1))
+  else
+    red   "  FAIL  the message should say the timeout ran out"; FAIL=$((FAIL+1))
+  fi
+fi
+
+# A script larger than the pipe and a cell with a lot of output: gp
+# blocks writing its output while the engine is still writing the script,
+# unless the engine reads gp's output while it writes. Generated here so
+# the 170 kB document is not in git; the timeout makes a hang a failure.
+{
+  printf -- '---\ntitle: "Large output"\nengine: pari-gp\nformat: html\n'
+  printf -- 'pari-gp:\n  timeout: 30\n---\n\n'
+  printf -- '```{gp}\nfor(i = 1, 30000, print(i))\n```\n\n'
+  printf -- '```{gp}\nv = [%s];\nprint("length ", #v)\n```\n' "$(seq -s, 1 30000)"
+} > tests/cases/large-output.qmd
+run_case large-output \
+  present '29999'           'a cell with 170 kB of output renders' \
+  present 'length 30000'    'a 170 kB script is read to the end'
+
 echo
 if [ "$FAIL" -eq 0 ]; then green "$PASS passed, 0 failed"; exit 0
 else red "$PASS passed, $FAIL failed"; exit 1; fi

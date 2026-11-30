@@ -256,12 +256,24 @@ async function runGp(
       signal: controller.signal,
     }).spawn();
 
-    const writer = child.stdin.getWriter();
-    await writer.write(new TextEncoder().encode(script));
-    await writer.close().catch(() => {/* gp may have quit already */});
+    // Write the script while reading gp's output, not before: with a script
+    // larger than the pipe, gp fills its output pipe and stops reading its
+    // input while we wait to finish writing it, and both sides hang until
+    // the timeout.
+    const writing = (async () => {
+      const writer = child.stdin.getWriter();
+      try {
+        await writer.write(new TextEncoder().encode(script));
+      } finally {
+        await writer.close().catch(() => {/* gp may have quit already */});
+      }
+    })();
 
     const result = await child.output();
+    await writing.catch(() => {/* gp quit before reading it all */});
     stdout = new TextDecoder().decode(result.stdout);
+    // Killing gp on timeout ends its output early instead of raising.
+    if (controller.signal.aborted) throw new Error("aborted");
   } catch (err) {
     if (err instanceof Deno.errors.NotFound) throw new Error(kMissingGp(cfg.path));
     if (controller.signal.aborted) {

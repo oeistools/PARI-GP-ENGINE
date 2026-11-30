@@ -1,0 +1,13 @@
+---
+title: "Timeout"
+engine: pari-gp
+format: html
+pari-gp:
+  timeout: 2
+---
+
+A cell that never ends must stop the render with the timeout message.
+
+```{gp}
+while(1, )
+```

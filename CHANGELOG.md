@@ -10,6 +10,17 @@ All notable changes to this project are documented here. The format follows
 
 - The web no longer loads Google Fonts (sin-google-fonts.scss: \$web-font-path: false; no font links).
 
+### Fixed
+
+- A document whose gp script is larger than the pipe (about 64 kB) and whose
+  cells print a lot hung until the timeout: the engine wrote the whole script
+  before reading gp's output, while gp, its output pipe full, had stopped
+  reading. The engine now reads while it writes. A new test renders a 170 kB
+  script with 170 kB of output.
+- A cell that ran past `timeout` was reported as "PARI/GP exited before the end
+  of the document", which blamed an unbalanced cell: killing gp ends its output
+  instead of raising an error. It is now reported as the timeout it is.
+
 ## [0.2.2] — 2026-09-25
 
 One fix to the engine, for inline code, and a freeze test that can now fail.

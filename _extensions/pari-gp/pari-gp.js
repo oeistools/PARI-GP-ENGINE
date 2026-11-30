@@ -166,12 +166,20 @@ async function runGp(codes, cfg, cwd) {
       stderr: "null",
       signal: controller.signal
     }).spawn();
-    const writer = child.stdin.getWriter();
-    await writer.write(new TextEncoder().encode(script));
-    await writer.close().catch(() => {
-    });
+    const writing = (async () => {
+      const writer = child.stdin.getWriter();
+      try {
+        await writer.write(new TextEncoder().encode(script));
+      } finally {
+        await writer.close().catch(() => {
+        });
+      }
+    })();
     const result = await child.output();
+    await writing.catch(() => {
+    });
     stdout = new TextDecoder().decode(result.stdout);
+    if (controller.signal.aborted) throw new Error("aborted");
   } catch (err) {
     if (err instanceof Deno.errors.NotFound) throw new Error(kMissingGp(cfg.path));
     if (controller.signal.aborted) {
