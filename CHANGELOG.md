@@ -21,6 +21,11 @@ All notable changes to this project are documented here. The format follows
   one pipe keeps each error next to the cell that raised it.
 - CI also tests PARI/GP 2.19.1, the stable release since November 2026
   (conda-forge has builds for Linux, macOS and Windows).
+- `tools/gen_xml.py` reads the help topics from gp's own `?` list instead of
+  assuming topics 1 to 17, and prints how many words each topic gives, so a
+  topic that comes back empty shows in the log. The test that renders a large
+  script builds it with `paste` instead of `seq -s,`, which on macOS ends the
+  list with a comma.
 
 - The web no longer loads Google Fonts (sin-google-fonts.scss: \$web-font-path: false; no font links).
 

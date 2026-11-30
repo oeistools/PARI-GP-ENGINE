@@ -227,7 +227,8 @@ done
   printf -- '---\ntitle: "Large output"\nengine: pari-gp\nformat: html\n'
   printf -- 'pari-gp:\n  timeout: 30\n---\n\n'
   printf -- '```{gp}\nfor(i = 1, 30000, print(i))\n```\n\n'
-  printf -- '```{gp}\nv = [%s];\nprint("length ", #v)\n```\n' "$(seq -s, 1 30000)"
+  # paste, not "seq -s,": BSD seq (macOS) ends the list with a comma
+  printf -- '```{gp}\nv = [%s];\nprint("length ", #v)\n```\n' "$(seq 1 30000 | paste -sd, -)"
 } > tests/cases/large-output.qmd
 run_case large-output \
   present '29999'           'a cell with 170 kB of output renders' \

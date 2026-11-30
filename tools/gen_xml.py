@@ -29,13 +29,47 @@ secure seriesprecision simplify sopath strictargs strictmatch threadsize
 threadsizemax timer""".split()
 
 
+def ask(gp, query):
+    """Return what gp prints for one help ``query``, errors included."""
+    try:
+        # stderr into stdout, as "2>&1" did, but without a shell: the same
+        # on Windows, and no quoting of the gp path
+        return subprocess.run(
+            [*shlex.split(gp), "-f"],
+            input=f"{query}\n",
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=60,
+            check=False,
+        ).stdout
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def topics(gp="gp"):
+    """Return the numbers of the help topics that list functions.
+
+    Read from gp's own ``?`` list rather than assumed: the numbering is not
+    the same in every version. Topic 0 (the user's own functions) and the one
+    about the PARI community list no built-in functions.
+    """
+    found = [
+        int(m.group(1))
+        for m in re.finditer(r"^\s*(\d+):\s*(.*)$", ask(gp, "?"), re.M)
+        if int(m.group(1)) > 0 and "community" not in m.group(2).lower()
+    ]
+    return found or list(range(1, 18))
+
+
 def harvest(gp="gp"):
     """Ask the installed gp for its function list.
 
-    Each help category (?1 .. ?17) is queried in its own gp invocation: when
-    several ?n requests are piped into a single session gp silently drops some
-    of them, which would leave whole categories (elliptic curves, ...) out of
-    the keyword list.
+    Each help topic is queried in its own gp invocation: when several ?n
+    requests are piped into a single session gp silently drops some of them,
+    which would leave whole categories (elliptic curves, ...) out of the
+    keyword list. How many words each topic gives goes to stderr, so a
+    category that comes back empty shows in the log.
     """
     banner = set(
         """GP PARI CALCULATOR Version released amd64 arm64 running linux
@@ -48,25 +82,17 @@ def harvest(gp="gp"):
         MPIR version single multi""".split()
     )
     toks = set()
-    for n in [*range(1, 18), "."]:
-        try:
-            # stderr into stdout, as "2>&1" did, but without a shell:
-            # the same on Windows, and no quoting of the gp path
-            out = subprocess.run(
-                [*shlex.split(gp), "-f"],
-                input=f"?{n}\n",
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                timeout=60,
-                check=False,
-            ).stdout
-        except subprocess.TimeoutExpired:
-            continue
-        for line in out.splitlines():
-            for t in line.split():
-                if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", t):
-                    toks.add(t)
+    counts = []
+    for n in [*topics(gp), "."]:
+        words = {
+            t
+            for line in ask(gp, f"?{n}").splitlines()
+            for t in line.split()
+            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", t)
+        }
+        counts.append(f"?{n}:{len(words - banner)}")
+        toks |= words
+    print("help topics:", " ".join(counts), file=sys.stderr)
     toks -= banner
     return sorted(t for t in toks if len(t) > 1 or t == "I")
 
