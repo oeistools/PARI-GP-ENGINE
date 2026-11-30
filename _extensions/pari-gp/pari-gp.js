@@ -330,10 +330,25 @@ async function runGp(codes, cfg, cwd, nonce) {
     ]
   ];
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), cfg.timeout * 1e3);
+  let child;
+  const timer = setTimeout(() => {
+    if (windows && child) {
+      new Deno.Command("taskkill", {
+        args: [
+          "/T",
+          "/F",
+          "/PID",
+          String(child.pid)
+        ],
+        stdout: "null",
+        stderr: "null"
+      }).spawn();
+    }
+    controller.abort();
+  }, cfg.timeout * 1e3);
   let stdout;
   try {
-    const child = new Deno.Command(exe, {
+    child = new Deno.Command(exe, {
       args,
       windowsRawArguments: windows,
       cwd,
@@ -609,13 +624,17 @@ function figureDir(input) {
 }
 function extensionDir() {
   const url = new URL(".", import.meta.url);
-  return decodeURIComponent(url.pathname);
+  const path = decodeURIComponent(url.pathname);
+  return /^\/[A-Za-z]:\//.test(path) ? path.slice(1) : path;
 }
 function syntaxDefinitionPath(documentDir) {
   const norm = (p) => p.replace(/\\/g, "/").replace(/\/+$/, "");
   const target = norm(extensionDir() + kSyntaxDefinition).split("/");
   const from = norm(documentDir).split("/");
-  if (from[0] !== target[0]) return target.join("/");
+  if (from[0].toLowerCase() !== target[0].toLowerCase()) {
+    return target.join("/");
+  }
+  from[0] = target[0];
   let i = 0;
   while (i < from.length && i < target.length && from[i] === target[i]) i += 1;
   const rel = [

@@ -72,6 +72,12 @@ All notable changes to this project are documented here. The format follows
   looked for a program called `\"gp\"` and every document failed with "PARI/GP
   not found". The command line now goes to `cmd` unescaped. Windows support
   had been implemented but never run; the new CI job is what showed it.
+- Two more Windows bugs the CI job found. The syntax definition was handed
+  to Pandoc as `/D:/...` (the pathname of a `file://` URL), which it cannot
+  open, so no document rendered; drive letters are now also compared without
+  case. And a cell past `timeout` hung the render: killing `cmd` left gp, its
+  child, running with the output pipe open; the engine now kills the whole
+  process tree (`taskkill /T /F`).
 - A document whose gp script is larger than the pipe (about 64 kB) and whose
   cells print a lot hung until the timeout: the engine wrote the whole script
   before reading gp's output, while gp, its output pipe full, had stopped

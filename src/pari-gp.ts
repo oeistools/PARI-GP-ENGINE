@@ -533,11 +533,23 @@ async function runGp(
     : ["/bin/sh", ["-c", `exec ${cmdline}`]];
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), cfg.timeout * 1000);
+  let child: Deno.ChildProcess | undefined;
+  const timer = setTimeout(() => {
+    // On Windows killing cmd leaves gp, its child, running with the output
+    // pipe open, so the render would wait for it forever: kill the tree.
+    if (windows && child) {
+      new Deno.Command("taskkill", {
+        args: ["/T", "/F", "/PID", String(child.pid)],
+        stdout: "null",
+        stderr: "null",
+      }).spawn();
+    }
+    controller.abort();
+  }, cfg.timeout * 1000);
 
   let stdout: string;
   try {
-    const child = new Deno.Command(exe as string, {
+    child = new Deno.Command(exe as string, {
       args: args as string[],
       windowsRawArguments: windows,
       cwd,
@@ -881,7 +893,9 @@ function figureDir(input: string): {
 /** Directory holding this engine's files, so we can find pari-gp.xml. */
 function extensionDir(): string {
   const url = new URL(".", import.meta.url);
-  return decodeURIComponent(url.pathname);
+  const path = decodeURIComponent(url.pathname);
+  // file:///D:/x has the pathname /D:/x; on Windows the path is D:/x
+  return /^\/[A-Za-z]:\//.test(path) ? path.slice(1) : path;
 }
 
 /**
@@ -902,7 +916,11 @@ function syntaxDefinitionPath(documentDir: string): string {
   const target = norm(extensionDir() + kSyntaxDefinition).split("/");
   const from = norm(documentDir).split("/");
 
-  if (from[0] !== target[0]) return target.join("/"); // different roots
+  // different roots (drive letters compare without case: D: is d:)
+  if (from[0].toLowerCase() !== target[0].toLowerCase()) {
+    return target.join("/");
+  }
+  from[0] = target[0];
   let i = 0;
   while (i < from.length && i < target.length && from[i] === target[i]) i += 1;
   const rel = [...new Array(from.length - i).fill(".."), ...target.slice(i)];
