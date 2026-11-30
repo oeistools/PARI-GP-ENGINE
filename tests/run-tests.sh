@@ -64,6 +64,15 @@ run_case errors \
   present 'impossible inverse'  'the gp error text is shown' \
   present '42'                  'the session survives an error'
 
+run_case diagnostics \
+  present 'before the error</code>'  'what a cell printed before an error stays text' \
+  present 'cell-output-error'        'the error is an error block of its own' \
+  present 'cell-output-stderr'       'a warning is a warning block' \
+  present '4000000'                  'the warning text is shown' \
+  present 'after the warning</code>' 'the cell goes on after a warning' \
+  absent  '6000000'                  'warning: false hides the warning' \
+  present 'quiet</code>'             'warning: false keeps the output'
+
 run_case config \
   present '3.14159265358979323846' 'precision: 50 is applied' \
   present '12345'                  'prelude is executed'

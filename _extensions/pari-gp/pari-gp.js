@@ -12,6 +12,7 @@ var kDefaultConfig = {
   echo: true,
   output: true,
   error: false,
+  warning: true,
   eval: true,
   include: true
 };
@@ -83,6 +84,7 @@ function readConfig(metadata) {
   cfg.echo = asBool(m.echo, cfg.echo);
   cfg.output = asBool(m.output, cfg.output);
   cfg.error = asBool(m.error, cfg.error);
+  cfg.warning = asBool(m.warning, cfg.warning);
   cfg.eval = asBool(m.eval, cfg.eval);
   cfg.include = asBool(m.include, cfg.include);
   return cfg;
@@ -98,6 +100,7 @@ function readCellOptions(raw, cfg) {
     echo: asBool(o.echo, cfg.echo),
     output,
     error: asBool(o.error, cfg.error),
+    warning: asBool(o.warning, cfg.warning),
     include: asBool(o.include, cfg.include),
     classes: asStringArray(o.classes)?.map((c) => c.replace(/^\./, "")) ?? [],
     filename: typeof o.filename === "string" ? o.filename : void 0,
@@ -328,6 +331,31 @@ var kDiagnosticLine = /^\s*\*\*\*/;
 function isGpError(text) {
   return text.split(/\r?\n/).some((line) => kDiagnosticLine.test(line) && !/\*\*\*\s+Warning:/.test(line));
 }
+function splitDiagnostics(text) {
+  const parts = [];
+  for (const line of text.split(/\r?\n/)) {
+    const last = parts[parts.length - 1];
+    if (!kDiagnosticLine.test(line)) {
+      if (last?.kind === "stdout") last.text += "\n" + line;
+      else parts.push({
+        kind: "stdout",
+        text: line
+      });
+      continue;
+    }
+    const warning = /\*\*\*\s+Warning:/.test(line);
+    const starts = warning || /\*\*\*\s+at top-level:/.test(line);
+    if (last && last.kind !== "stdout" && !starts) {
+      last.text += "\n" + line;
+    } else {
+      parts.push({
+        kind: warning ? "warning" : "error",
+        text: line
+      });
+    }
+  }
+  return parts.filter((p) => trimOutput(p.text) !== "");
+}
 function trimOutput(s) {
   return s.replace(/^\s*\n/, "").replace(/\s+$/, "");
 }
@@ -478,13 +506,19 @@ $$
           parts.push(":::\n");
           continue;
         }
-        const chunk = trimOutput(piece.text);
-        const kind = isGpError(chunk) ? "cell-output-error" : "cell-output-stdout";
-        parts.push(`
+        for (const part of splitDiagnostics(piece.text)) {
+          if (part.kind === "warning" && !opts.warning) continue;
+          const kind = {
+            stdout: "cell-output-stdout",
+            warning: "cell-output-stderr",
+            error: "cell-output-error"
+          }[part.kind];
+          parts.push(`
 ::: {.cell-output .${kind}}
 `);
-        parts.push(codeBlock(chunk, ""));
-        parts.push(":::\n");
+          parts.push(codeBlock(trimOutput(part.text), ""));
+          parts.push(":::\n");
+        }
       }
     }
   }

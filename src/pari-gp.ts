@@ -56,6 +56,7 @@ interface GpConfig {
   echo: boolean;
   output: boolean;
   error: boolean;
+  warning: boolean;
   eval: boolean;
   include: boolean;
 }
@@ -68,6 +69,7 @@ const kDefaultConfig: GpConfig = {
   echo: true,
   output: true,
   error: false,
+  warning: true,
   eval: true,
   include: true,
 };
@@ -163,6 +165,7 @@ function readConfig(metadata: Metadata | undefined): GpConfig {
   cfg.echo = asBool(m.echo, cfg.echo);
   cfg.output = asBool(m.output, cfg.output);
   cfg.error = asBool(m.error, cfg.error);
+  cfg.warning = asBool(m.warning, cfg.warning);
   cfg.eval = asBool(m.eval, cfg.eval);
   cfg.include = asBool(m.include, cfg.include);
   return cfg;
@@ -174,6 +177,7 @@ interface CellOptions {
   echo: boolean;
   output: boolean | "asis" | "latex";
   error: boolean;
+  warning: boolean;
   include: boolean;
   classes: string[];
   filename?: string;
@@ -198,6 +202,7 @@ function readCellOptions(
     echo: asBool(o.echo, cfg.echo),
     output,
     error: asBool(o.error, cfg.error),
+    warning: asBool(o.warning, cfg.warning),
     include: asBool(o.include, cfg.include),
     classes: asStringArray(o.classes)?.map((c) => c.replace(/^\./, "")) ?? [],
     filename: typeof o.filename === "string" ? o.filename : undefined,
@@ -501,6 +506,37 @@ function isGpError(text: string): boolean {
   );
 }
 
+/** One run of a cell's output: what it printed, a warning or an error. */
+interface OutputPart {
+  kind: "stdout" | "warning" | "error";
+  text: string;
+}
+
+/**
+ * Split a cell's output into what gp printed and its messages. A message is
+ * a run of lines starting with `***`; one that says `Warning:` is a warning,
+ * any other an error, and `Warning:` or `at top-level:` starts a new one.
+ */
+function splitDiagnostics(text: string): OutputPart[] {
+  const parts: OutputPart[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const last = parts[parts.length - 1];
+    if (!kDiagnosticLine.test(line)) {
+      if (last?.kind === "stdout") last.text += "\n" + line;
+      else parts.push({ kind: "stdout", text: line });
+      continue;
+    }
+    const warning = /\*\*\*\s+Warning:/.test(line);
+    const starts = warning || /\*\*\*\s+at top-level:/.test(line);
+    if (last && last.kind !== "stdout" && !starts) {
+      last.text += "\n" + line;
+    } else {
+      parts.push({ kind: warning ? "warning" : "error", text: line });
+    }
+  }
+  return parts.filter((p) => trimOutput(p.text) !== "");
+}
+
 function trimOutput(s: string): string {
   return s.replace(/^\s*\n/, "").replace(/\s+$/, "");
 }
@@ -680,11 +716,17 @@ function emitCell(
           parts.push(":::\n");
           continue;
         }
-        const chunk = trimOutput(piece.text!);
-        const kind = isGpError(chunk) ? "cell-output-error" : "cell-output-stdout";
-        parts.push(`\n::: {.cell-output .${kind}}\n`);
-        parts.push(codeBlock(chunk, ""));
-        parts.push(":::\n");
+        for (const part of splitDiagnostics(piece.text!)) {
+          if (part.kind === "warning" && !opts.warning) continue;
+          const kind = {
+            stdout: "cell-output-stdout",
+            warning: "cell-output-stderr",
+            error: "cell-output-error",
+          }[part.kind];
+          parts.push(`\n::: {.cell-output .${kind}}\n`);
+          parts.push(codeBlock(trimOutput(part.text), ""));
+          parts.push(":::\n");
+        }
       }
     }
   }

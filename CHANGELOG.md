@@ -14,6 +14,11 @@ All notable changes to this project are documented here. The format follows
   (`` `{gp} tex(1/3)` ``). Both come from gp's `strtex()`, with matrices
   turned into a `pmatrix` environment and PARI's `\*` dropped, so the result
   works with MathJax and in a PDF. A new test case covers both.
+- A cell's output is split by kind, in order: what gp printed, its warnings
+  (`.cell-output-stderr`, as Quarto shows warnings) and its errors
+  (`.cell-output-error`). Before, one error turned the whole output into an
+  error block, results included. `warning: false` (cell or document) hides
+  gp's warnings.
 
 ### Changed
 

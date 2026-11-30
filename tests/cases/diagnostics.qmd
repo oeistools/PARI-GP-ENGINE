@@ -1,0 +1,22 @@
+---
+title: "Diagnostics"
+engine: pari-gp
+format: html
+---
+
+```{gp}
+#| error: true
+print("before the error")
+1/0
+```
+
+```{gp}
+default(parisize, "4M")
+print("after the warning")
+```
+
+```{gp}
+#| warning: false
+default(parisize, "6M")
+print("quiet")
+```

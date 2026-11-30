@@ -14,6 +14,7 @@ cell.
 | `echo` | both | `true` | Show the source. |
 | `output` | both | `true` | Show what gp printed. `asis` inserts it as raw markdown; `latex` shows the last result as a formula. |
 | `error` | both | `false` | `true` renders gp errors into the document; `false` stops the render. |
+| `warning` | both | `true` | `false` hides gp's `*** Warning:` messages. |
 | `include` | both | `true` | `false` drops the cell from the output entirely — it still runs. |
 | `classes` | cell | — | Extra CSS classes for the code block. |
 | `filename` | cell | — | Filename label above the code block. |
@@ -187,4 +188,7 @@ The session survives either way — gp keeps reading, so later cells still run:
 ```
 
 gp's `*** Warning:` lines are warnings, not errors: they are shown, but never
-stop a render.
+stop a render. A cell's output is split by kind: what gp printed stays text
+(`.cell-output-stdout`), each warning goes in a warning block
+(`.cell-output-stderr`, hidden with `warning: false`) and each error in an
+error block (`.cell-output-error`), in the order gp wrote them.
