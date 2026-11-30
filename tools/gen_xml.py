@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 ARG_DEST = 2  # sys.argv index of the output path
+MIN_FUNCTIONS = 500  # fewer from "? *" means this gp does not have it
 
 CONTROL = """break next return if while until for foreach forcomposite fordiv
 fordivfactored forell forfactored forpart forperm forprime forprimestep
@@ -50,30 +51,38 @@ def ask(gp, query):
 def topics(gp="gp"):
     """Return the numbers of the help topics that list functions.
 
-    Read from gp's own ``?`` list rather than assumed: the numbering is not
-    the same in every version. Topic 0 (the user's own functions) and the one
-    about the PARI community list no built-in functions.
+    Only for a gp without ``? *`` (see :func:`harvest`). Read from gp's own
+    ``?`` list rather than assumed; topic 0 (the user's own functions) and
+    the one about the PARI community list no built-in functions.
     """
-    listing = ask(gp, "?")
-    # the list itself goes to the log: when a new gp lays it out
-    # differently, this is what shows how
-    print(listing.strip(), file=sys.stderr)
     found = [
         int(m.group(1))
-        for m in re.finditer(r"^\s*(\d+):\s*(.*)$", listing, re.M)
+        for m in re.finditer(r"^\s*(\d+):\s*(.*)$", ask(gp, "?"), re.M)
         if int(m.group(1)) > 0 and "community" not in m.group(2).lower()
     ]
     return found or list(range(1, 18))
 
 
+def words(text):
+    """Return the identifiers in gp's output."""
+    return {
+        t
+        for line in text.splitlines()
+        for t in line.split()
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", t)
+    }
+
+
 def harvest(gp="gp"):
     """Ask the installed gp for its function list.
 
-    Each help topic is queried in its own gp invocation: when several ?n
-    requests are piped into a single session gp silently drops some of them,
-    which would leave whole categories (elliptic curves, ...) out of the
-    keyword list. How many words each topic gives goes to stderr, so a
-    category that comes back empty shows in the log.
+    ``? *`` lists every built-in function in one query, and ``?.`` the member
+    functions. That does not depend on how gp numbers its help topics, which
+    2.19 changed (its ``?`` no longer shows a numbered list at all). A gp
+    without ``? *`` falls back to one gp invocation per help topic: when
+    several ?n requests are piped into a single session gp silently drops
+    some of them, leaving whole categories out. How many functions came, and
+    from where, goes to stderr.
     """
     banner = set(
         """GP PARI CALCULATOR Version released amd64 arm64 running linux
@@ -85,19 +94,15 @@ def harvest(gp="gp"):
         factorlimit RETURN Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec GMP
         MPIR version single multi""".split()
     )
-    toks = set()
-    counts = []
-    for n in [*topics(gp), "."]:
-        words = {
-            t
-            for line in ask(gp, f"?{n}").splitlines()
-            for t in line.split()
-            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", t)
-        }
-        counts.append(f"?{n}:{len(words - banner)}")
-        toks |= words
-    print("help topics:", " ".join(counts), file=sys.stderr)
+    toks = words(ask(gp, "? *")) - banner
+    source = "? *"
+    if len(toks) < MIN_FUNCTIONS:
+        toks, source = set(), "the help topics"
+        for n in topics(gp):
+            toks |= words(ask(gp, f"?{n}"))
+    toks |= words(ask(gp, "?."))
     toks -= banner
+    print(f"{len(toks)} words from {source} and ?.", file=sys.stderr)
     return sorted(t for t in toks if len(t) > 1 or t == "I")
 
 
