@@ -21,6 +21,9 @@ All notable changes to this project are documented here. The format follows
   one pipe keeps each error next to the cell that raised it.
 - CI also tests PARI/GP 2.19.1, the stable release since November 2026
   (conda-forge has builds for Linux, macOS and Windows).
+- CI runs on Windows too: PARI/GP 2.19.1 from conda-forge, `install.ps1
+  -Check` and the whole test suite through the engine's `cmd` path, which no
+  runner had exercised before.
 - `tools/gen_xml.py` takes the function list from `? *` (every function, in
   one query) and `?.`, instead of walking help topics 1 to 17: gp 2.19
   renumbered its topics, and the walk lost elliptic curves, L-functions and

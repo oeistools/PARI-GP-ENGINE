@@ -70,6 +70,45 @@ jobs:
       - name: Install this tree as an extension and render with it
         run: ./tests/clean-install.sh --local
 
+  # The engine has a Windows path (cmd instead of /bin/sh, install.ps1) that
+  # no runner exercised until conda-forge published a win-64 PARI/GP. The
+  # committed engine is used as it is (no Deno build); the suite runs in the
+  # runner's Git Bash, which has grep, seq and paste.
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-name: pari
+          create-args: pari=2.19.1
+          condarc: |
+            channels: [conda-forge]
+          init-shell: bash powershell
+          cache-environment: true
+
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: 1.9.38
+
+      - name: Report versions
+        shell: bash -el {0}
+        run: |
+          quarto --version
+          gp --version 2>&1 | head -3
+
+      - name: Check prerequisites with install.ps1
+        shell: pwsh
+        run: |
+          micromamba activate pari
+          ./install.ps1 -Check
+
+      - name: Run the tests
+        shell: bash -el {0}
+        run: ./tests/run-tests.sh
+
   # The job above uses the distribution's PARI/GP and the committed XML. This
   # one regenerates the syntax definition from an older gp and runs everything
   # against it, because both halves of the project depend on what gp prints:
