@@ -54,9 +54,13 @@ def topics(gp="gp"):
     the same in every version. Topic 0 (the user's own functions) and the one
     about the PARI community list no built-in functions.
     """
+    listing = ask(gp, "?")
+    # the list itself goes to the log: when a new gp lays it out
+    # differently, this is what shows how
+    print(listing.strip(), file=sys.stderr)
     found = [
         int(m.group(1))
-        for m in re.finditer(r"^\s*(\d+):\s*(.*)$", ask(gp, "?"), re.M)
+        for m in re.finditer(r"^\s*(\d+):\s*(.*)$", listing, re.M)
         if int(m.group(1)) > 0 and "community" not in m.group(2).lower()
     ]
     return found or list(range(1, 18))
