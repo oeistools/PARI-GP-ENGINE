@@ -54,7 +54,10 @@ function Test-Quarto {
 }
 
 function Test-PariGp {
-    $exe = Get-Command $Gp -ErrorAction SilentlyContinue
+    # Applications only: in PowerShell "gp" is a built-in alias of
+    # Get-ItemProperty, which Get-Command would find first.
+    $exe = Get-Command $Gp -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
     if (-not $exe) {
         Write-Bad "$Gp not found - install PARI/GP from https://pari.math.u-bordeaux.fr/download.html"
         Write-Host '        Windows : download the self-installing binary, or use WSL'
@@ -65,11 +68,11 @@ function Test-PariGp {
         Write-Host '              path: C:/Program Files/PARI/gp.exe'
         return
     }
-    $raw = (& $Gp --version 2>&1 | Out-String)
+    $raw = (& $exe.Source --version 2>&1 | Out-String)
     $ver = if ($raw -match 'Version\s+([0-9.]+)') { $Matches[1] } else { 'unknown' }
     Write-Ok "$Gp $ver at $($exe.Source)"
 
-    $answer = ("print(6*7)`nquit`n" | & $Gp -q -f 2>&1 | Out-String).Trim()
+    $answer = ("print(6*7)`nquit`n" | & $exe.Source -q -f 2>&1 | Out-String).Trim()
     if ($answer -eq '42') {
         Write-Ok "$Gp evaluates expressions correctly"
     } else {

@@ -37,6 +37,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `install.ps1 -Check` never ran gp: in PowerShell `gp` is a built-in alias
+  of `Get-ItemProperty`, which `Get-Command gp` finds first, so the check
+  failed with "Cannot find path ...\--version" on every Windows machine. It
+  now looks for the application only. Found by the new Windows CI job; the
+  engine itself was not affected, since it starts gp through `cmd`.
 - A document whose gp script is larger than the pipe (about 64 kB) and whose
   cells print a lot hung until the timeout: the engine wrote the whole script
   before reading gp's output, while gp, its output pipe full, had stopped
