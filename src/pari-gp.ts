@@ -89,6 +89,50 @@ function asNumber(v: unknown): number | undefined {
   return undefined;
 }
 
+/**
+ * A front-matter value that is present but wrong stops the render, naming the
+ * option: silently ignoring `timeout: -10` or `precision: fifty` would render
+ * with the defaults and hide the mistake.
+ */
+function badOption(name: string, value: unknown, expected: string): Error {
+  return new Error(
+    `pari-gp: "${name}: ${JSON.stringify(value)}" in the document front matter ` +
+      `is not valid; it must be ${expected}.`,
+  );
+}
+
+function positiveNumber(name: string, v: unknown): number | undefined {
+  if (v === undefined || v === null) return undefined;
+  const n = asNumber(v);
+  if (n === undefined || !Number.isFinite(n) || n <= 0) {
+    throw badOption(name, v, "a positive number of seconds");
+  }
+  return n;
+}
+
+function positiveInteger(name: string, v: unknown): number | undefined {
+  if (v === undefined || v === null) return undefined;
+  const n = asNumber(v);
+  if (n === undefined || !Number.isInteger(n) || n <= 0) {
+    throw badOption(name, v, "a positive whole number");
+  }
+  return n;
+}
+
+/**
+ * A size as gp's `default()` reads it: digits, optionally followed by k, M or
+ * G. The value goes into a gp string, so anything else (a quote above all)
+ * is refused rather than passed on.
+ */
+function pariSize(name: string, v: unknown): string | undefined {
+  if (v === undefined || v === null) return undefined;
+  const text = String(v).trim();
+  if (!/^\d+[kKmMgG]?$/.test(text) || /^0+[kKmMgG]?$/.test(text)) {
+    throw badOption(name, v, 'a size such as 8000000, "64M" or "1G"');
+  }
+  return text;
+}
+
 function asStringArray(v: unknown): string[] | undefined {
   if (Array.isArray(v)) return v.map((x) => String(x));
   if (typeof v === "string") return v.split(/\s+/).filter((s) => s.length > 0);
@@ -104,14 +148,16 @@ function readConfig(metadata: Metadata | undefined): GpConfig {
   if (typeof m.path === "string") cfg.path = m.path;
   const args = asStringArray(m.args);
   if (args) cfg.args = args;
-  if (typeof m.stacksize === "string") cfg.stacksize = m.stacksize;
-  else if (typeof m.stacksize === "number") cfg.stacksize = String(m.stacksize);
-  if (typeof m.primelimit === "string") cfg.primelimit = m.primelimit;
-  else if (typeof m.primelimit === "number") cfg.primelimit = String(m.primelimit);
-  cfg.precision = asNumber(m.precision) ?? cfg.precision;
-  cfg.bitprecision = asNumber(m.bitprecision) ?? cfg.bitprecision;
-  cfg.seriesprecision = asNumber(m.seriesprecision) ?? cfg.seriesprecision;
-  cfg.timeout = asNumber(m.timeout) ?? cfg.timeout;
+  cfg.stacksize = pariSize("stacksize", m.stacksize) ?? cfg.stacksize;
+  cfg.primelimit = pariSize("primelimit", m.primelimit) ?? cfg.primelimit;
+  // Both precisions may be given: bitprecision is applied after precision,
+  // so it is the one that holds (as when both are set in gp).
+  cfg.precision = positiveInteger("precision", m.precision) ?? cfg.precision;
+  cfg.bitprecision = positiveInteger("bitprecision", m.bitprecision) ??
+    cfg.bitprecision;
+  cfg.seriesprecision = positiveInteger("seriesprecision", m.seriesprecision) ??
+    cfg.seriesprecision;
+  cfg.timeout = positiveNumber("timeout", m.timeout) ?? cfg.timeout;
   if (typeof m.prelude === "string") cfg.prelude = m.prelude;
   cfg.highlight = asBool(m.highlight, cfg.highlight);
   cfg.echo = asBool(m.echo, cfg.echo);

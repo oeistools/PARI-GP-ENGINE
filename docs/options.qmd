@@ -35,6 +35,12 @@ cell.
 "gp's own" means the engine sets nothing and you get whatever the interpreter
 defaults to, which is what `gp` would do at the prompt.
 
+A value that is present but not valid stops the render with a message naming
+the option: `timeout` must be a positive number of seconds; `precision`,
+`bitprecision` and `seriesprecision` positive whole numbers; `stacksize` and
+`primelimit` sizes such as `8000000`, `64M` or `1G`. If both `precision` and
+`bitprecision` are given, `bitprecision` is applied last and holds.
+
 ## Cell options
 
 Written as `#|` comments at the top of a cell.

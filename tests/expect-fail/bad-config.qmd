@@ -1,0 +1,13 @@
+---
+title: "Bad configuration"
+engine: pari-gp
+format: html
+pari-gp:
+  timeout: -10
+---
+
+An invalid option must stop the render and name the option.
+
+```{gp}
+1 + 1
+```

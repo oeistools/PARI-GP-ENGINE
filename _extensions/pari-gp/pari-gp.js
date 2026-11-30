@@ -30,6 +30,33 @@ function asNumber(v) {
   }
   return void 0;
 }
+function badOption(name, value, expected) {
+  return new Error(`pari-gp: "${name}: ${JSON.stringify(value)}" in the document front matter is not valid; it must be ${expected}.`);
+}
+function positiveNumber(name, v) {
+  if (v === void 0 || v === null) return void 0;
+  const n = asNumber(v);
+  if (n === void 0 || !Number.isFinite(n) || n <= 0) {
+    throw badOption(name, v, "a positive number of seconds");
+  }
+  return n;
+}
+function positiveInteger(name, v) {
+  if (v === void 0 || v === null) return void 0;
+  const n = asNumber(v);
+  if (n === void 0 || !Number.isInteger(n) || n <= 0) {
+    throw badOption(name, v, "a positive whole number");
+  }
+  return n;
+}
+function pariSize(name, v) {
+  if (v === void 0 || v === null) return void 0;
+  const text = String(v).trim();
+  if (!/^\d+[kKmMgG]?$/.test(text) || /^0+[kKmMgG]?$/.test(text)) {
+    throw badOption(name, v, 'a size such as 8000000, "64M" or "1G"');
+  }
+  return text;
+}
 function asStringArray(v) {
   if (Array.isArray(v)) return v.map((x) => String(x));
   if (typeof v === "string") return v.split(/\s+/).filter((s) => s.length > 0);
@@ -45,14 +72,12 @@ function readConfig(metadata) {
   if (typeof m.path === "string") cfg.path = m.path;
   const args = asStringArray(m.args);
   if (args) cfg.args = args;
-  if (typeof m.stacksize === "string") cfg.stacksize = m.stacksize;
-  else if (typeof m.stacksize === "number") cfg.stacksize = String(m.stacksize);
-  if (typeof m.primelimit === "string") cfg.primelimit = m.primelimit;
-  else if (typeof m.primelimit === "number") cfg.primelimit = String(m.primelimit);
-  cfg.precision = asNumber(m.precision) ?? cfg.precision;
-  cfg.bitprecision = asNumber(m.bitprecision) ?? cfg.bitprecision;
-  cfg.seriesprecision = asNumber(m.seriesprecision) ?? cfg.seriesprecision;
-  cfg.timeout = asNumber(m.timeout) ?? cfg.timeout;
+  cfg.stacksize = pariSize("stacksize", m.stacksize) ?? cfg.stacksize;
+  cfg.primelimit = pariSize("primelimit", m.primelimit) ?? cfg.primelimit;
+  cfg.precision = positiveInteger("precision", m.precision) ?? cfg.precision;
+  cfg.bitprecision = positiveInteger("bitprecision", m.bitprecision) ?? cfg.bitprecision;
+  cfg.seriesprecision = positiveInteger("seriesprecision", m.seriesprecision) ?? cfg.seriesprecision;
+  cfg.timeout = positiveNumber("timeout", m.timeout) ?? cfg.timeout;
   if (typeof m.prelude === "string") cfg.prelude = m.prelude;
   cfg.highlight = asBool(m.highlight, cfg.highlight);
   cfg.echo = asBool(m.echo, cfg.echo);

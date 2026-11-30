@@ -204,6 +204,21 @@ if [ -z "$FILTER" ] || [[ "timeout" == *"$FILTER"* ]]; then
   fi
 fi
 
+# An invalid front-matter option stops the render and names the option.
+for bad in "bad-config|timeout: -10|positive number of seconds" \
+           "bad-stacksize|stacksize: |a size such as"; do
+  IFS='|' read -r name option expected <<<"$bad"
+  [ -n "$FILTER" ] && [[ "$name" != *"$FILTER"* ]] && continue
+  echo "• $name"
+  if quarto render "tests/expect-fail/$name.qmd" --to html >/tmp/qpg-bad.log 2>&1; then
+    red   "  FAIL  $name should stop the render"; FAIL=$((FAIL+1))
+  elif grep -qF -- "$option" /tmp/qpg-bad.log && grep -qF -- "$expected" /tmp/qpg-bad.log; then
+    green "  PASS  $name is refused, naming the option"; PASS=$((PASS+1))
+  else
+    red   "  FAIL  $name: the message should name '$option'"; FAIL=$((FAIL+1))
+  fi
+done
+
 # A script larger than the pipe and a cell with a lot of output: gp
 # blocks writing its output while the engine is still writing the script,
 # unless the engine reads gp's output while it writes. Generated here so

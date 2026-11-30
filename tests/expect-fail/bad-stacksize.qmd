@@ -1,0 +1,11 @@
+---
+title: "Bad stack size"
+engine: pari-gp
+format: html
+pari-gp:
+  stacksize: '64M"); quit; ("'
+---
+
+```{gp}
+1 + 1
+```

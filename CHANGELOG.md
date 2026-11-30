@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Invalid front-matter options stop the render with a message naming the
+  option, instead of being ignored silently: `timeout` must be a positive
+  number of seconds, the precisions positive whole numbers, and `stacksize`
+  and `primelimit` sizes such as `64M`. A size that is not one (it went into a
+  gp string as it was) can no longer inject gp code. Documented in the options
+  page, with which precision holds when both are given.
+
 - The web no longer loads Google Fonts (sin-google-fonts.scss: \$web-font-path: false; no font links).
 
 ### Fixed
