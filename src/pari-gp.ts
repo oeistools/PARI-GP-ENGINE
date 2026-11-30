@@ -288,8 +288,12 @@ async function runGp(
   // the cell that raised it. Deno.Command cannot give two streams one pipe,
   // and reading them separately loses their order. Every word is quoted.
   const cmdline = `${shellQuote(cfg.path)} ${gpArgs} 2>&1`;
-  const [exe, args] = Deno.build.os === "windows"
-    ? ["cmd", ["/d", "/s", "/c", cmdline]]
+  // On Windows the command line goes to cmd as it is: Deno would escape its
+  // inner quotes as \" for C programs, which cmd does not understand (it
+  // looked for a program called \"gp\"). With /s, cmd drops the outer pair.
+  const windows = Deno.build.os === "windows";
+  const [exe, args] = windows
+    ? ["cmd", ["/d", "/s", "/c", `"${cmdline}"`]]
     : ["/bin/sh", ["-c", `exec ${cmdline}`]];
 
   const controller = new AbortController();
@@ -299,6 +303,7 @@ async function runGp(
   try {
     const child = new Deno.Command(exe as string, {
       args: args as string[],
+      windowsRawArguments: windows,
       cwd,
       stdin: "piped",
       stdout: "piped",

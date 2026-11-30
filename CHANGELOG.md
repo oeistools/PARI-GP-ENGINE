@@ -42,6 +42,11 @@ All notable changes to this project are documented here. The format follows
   failed with "Cannot find path ...\--version" on every Windows machine. It
   now looks for the application only. Found by the new Windows CI job; the
   engine itself was not affected, since it starts gp through `cmd`.
+- On Windows the engine could not start gp at all: Deno escaped the quotes
+  of the `cmd` command line as `\"`, which `cmd` does not understand, so it
+  looked for a program called `\"gp\"` and every document failed with "PARI/GP
+  not found". The command line now goes to `cmd` unescaped. Windows support
+  had been implemented but never run; the new CI job is what showed it.
 - A document whose gp script is larger than the pipe (about 64 kB) and whose
   cells print a lot hung until the timeout: the engine wrote the whole script
   before reading gp's output, while gp, its output pipe full, had stopped

@@ -164,13 +164,14 @@ async function runGp(codes, cfg, cwd) {
     ...cfg.args
   ].map(shellQuote).join(" ");
   const cmdline = `${shellQuote(cfg.path)} ${gpArgs} 2>&1`;
-  const [exe, args] = Deno.build.os === "windows" ? [
+  const windows = Deno.build.os === "windows";
+  const [exe, args] = windows ? [
     "cmd",
     [
       "/d",
       "/s",
       "/c",
-      cmdline
+      `"${cmdline}"`
     ]
   ] : [
     "/bin/sh",
@@ -185,6 +186,7 @@ async function runGp(codes, cfg, cwd) {
   try {
     const child = new Deno.Command(exe, {
       args,
+      windowsRawArguments: windows,
       cwd,
       stdin: "piped",
       stdout: "piped",
