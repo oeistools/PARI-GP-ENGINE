@@ -118,6 +118,23 @@ if [ -z "$FILTER" ] || [[ "syntax" == *"$FILTER"* ]]; then
     red   "  FAIL  the function list has only $n entries; a category was dropped"
     FAIL=$((FAIL+1))
   fi
+  # The editor catalog and grammar come from the same list (gen_catalog.py).
+  if python3 - catalog/pari-gp.json catalog/pari-gp.tmLanguage.json <<'PY'
+import json, sys
+cat = json.load(open(sys.argv[1], encoding="utf-8"))
+names = {f["name"]: f for f in cat["functions"]}
+assert len(names) >= 1000, len(names)
+assert names["ellinit"]["signature"].startswith("ellinit("), names["ellinit"]
+assert all(f["help"] for f in cat["functions"])
+grammar = json.load(open(sys.argv[2], encoding="utf-8"))
+assert grammar["scopeName"] == "source.gp"
+assert "lfun" in grammar["repository"]["keywords"]["patterns"][2]["match"]
+PY
+  then
+    green "  PASS  the editor catalog and the TextMate grammar are complete"; PASS=$((PASS+1))
+  else
+    red   "  FAIL  catalog/ is incomplete; run make syntax"; FAIL=$((FAIL+1))
+  fi
 fi
 
 run_case figures \

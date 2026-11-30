@@ -273,11 +273,23 @@ The definition is not written by hand: `tools/gen_xml.py` asks the installed
 make syntax
 ```
 
+### For editors: the function catalog
+
+`make syntax` also writes two files for editors, from the same gp:
+
+- [`catalog/pari-gp.json`](catalog/pari-gp.json): every built-in function
+  with its signature and gp's short help (`?name`), plus the control-flow
+  words, constants, defaults and member functions, for completion and hover
+  help;
+- [`catalog/pari-gp.tmLanguage.json`](catalog/pari-gp.tmLanguage.json): a
+  TextMate grammar (scope `source.gp`) with the same word lists as
+  `pari-gp.xml`, for VS Code and other editors that read TextMate grammars.
+
 ## Development
 
 ```bash
 make build      # compile src/pari-gp.ts -> _extensions/pari-gp/pari-gp.js
-make syntax     # regenerate pari-gp.xml from the installed gp
+make syntax     # regenerate pari-gp.xml and catalog/ from the installed gp
 make test       # render the test documents and check the output
 make examples   # render examples/
 make check      # all of the above

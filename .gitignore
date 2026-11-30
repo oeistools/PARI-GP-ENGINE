@@ -42,3 +42,6 @@ node_modules/
 deno.lock
 
 **/*.quarto_ipynb
+
+# Python bytecode (tools/ imports gen_xml)
+__pycache__/

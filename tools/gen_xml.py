@@ -115,6 +115,19 @@ def harvest(gp="gp"):
     return sorted(t for t in toks if len(t) > 1 or t == "I")
 
 
+def version(gp="gp"):
+    """Return the version of the installed gp, such as ``2.17.3``."""
+    ver = subprocess.run(
+        [*shlex.split(gp), "--version"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=False,
+    ).stdout
+    m = re.search(r"Version\s+([0-9.]+)", ver)
+    return m.group(1) if m else "unknown"
+
+
 def lst(name, items):
     """Return the XML ``<list>`` element that holds one group of keywords.
 
@@ -137,15 +150,7 @@ def main():
     fns = harvest(gp)
     known = set(CONTROL) | set(CONSTANTS) | set(DEFAULTS)
     fns = [f for f in fns if f not in known]
-    ver = subprocess.run(
-        [*shlex.split(gp), "--version"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        check=False,
-    ).stdout
-    m = re.search(r"Version\s+([0-9.]+)", ver)
-    pariver = m.group(1) if m else "unknown"
+    pariver = version(gp)
 
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE language SYSTEM "language.dtd">

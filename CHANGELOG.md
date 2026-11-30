@@ -19,6 +19,11 @@ All notable changes to this project are documented here. The format follows
   (`.cell-output-error`). Before, one error turned the whole output into an
   error block, results included. `warning: false` (cell or document) hides
   gp's warnings.
+- A function catalog for editors (decision of the user, 2026-11-30): `make
+  syntax` also writes `catalog/pari-gp.json`, every built-in function with its
+  signature and gp's short help, and `catalog/pari-gp.tmLanguage.json`, a
+  TextMate grammar (`source.gp`) with the same word lists as `pari-gp.xml`.
+  `tools/gen_catalog.py` asks gp for all the help in one session.
 
 ### Changed
 

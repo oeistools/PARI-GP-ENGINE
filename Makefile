@@ -36,10 +36,11 @@ build: $(ENGINE) ## Compile the TypeScript engine to JavaScript
 $(ENGINE): $(SOURCE)
 	$(QUARTO) call build-ts-extension $(SOURCE)
 
-syntax: ## Regenerate the syntax definition from the installed PARI/GP
+syntax: ## Regenerate the syntax definition and the editor catalog from the installed PARI/GP
 	$(PYTHON) tools/gen_xml.py $(GP) $(SYNTAX)
 	@$(PYTHON) -c "import xml.dom.minidom as m; m.parse('$(SYNTAX)')" \
 	  && echo "$(SYNTAX): well-formed"
+	$(PYTHON) tools/gen_catalog.py $(GP) catalog
 
 test: build ## Render the test documents and check their output
 	./tests/run-tests.sh
