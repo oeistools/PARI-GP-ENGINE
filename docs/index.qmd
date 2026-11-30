@@ -3,7 +3,7 @@ title: "PARI/GP in Quarto"
 engine: pari-gp
 ---
 
-![](assets/logo.png){width=300 fig-align="center" fig-alt="PARI-GP-ENGINE"}
+![PARI-GP-ENGINE logo](assets/logo.png){width=300 fig-align="center" fig-alt="PARI-GP-ENGINE"}
 
 `PARI-GP-ENGINE` lets you put [PARI/GP](https://pari.math.u-bordeaux.fr/) code
 in a Quarto document, run it, and show the results — with the code highlighted

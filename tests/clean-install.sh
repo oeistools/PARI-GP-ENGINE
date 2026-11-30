@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# (c) PARI-GP-ENGINE 2026
 # Install the published extension the way a user does and render with it.
 #
 #   ./tests/clean-install.sh            install v$(cat VERSION)

@@ -39,7 +39,7 @@ On Windows use `./install.ps1` instead.
 
 ## Your first document
 
-```{.markdown filename="mersenne.qmd"}
+````{.markdown filename="mersenne.qmd"}
 ---
 title: "Mersenne factors"
 engine: pari-gp
@@ -50,7 +50,7 @@ format: html
 M = 2^101 - 1
 factor(M)
 ```
-```
+````
 
 Then:
 

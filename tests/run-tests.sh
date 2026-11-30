@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# (c) PARI-GP-ENGINE 2026
+# The expected markers contain literal backticks and $ (code spans, gp
+# and TeX), so they are single-quoted on purpose.
+# shellcheck disable=SC2016
 # Render every test document and check the output for the expected markers.
 #
 #   ./tests/run-tests.sh          run all tests

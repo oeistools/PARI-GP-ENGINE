@@ -194,7 +194,7 @@ it cannot be run locally — which is exactly how a stray double blank line in
 `PLAN.md` once reached CI. `make lint` therefore also runs
 `tools/check_markdown.py`, a pre-flight for the mechanical rules a scripted
 edit is most likely to break: MD009, MD012, MD047 and the delimiter half of
-MD060. `make fmt` fixes them.
+MD060. `make format` fixes them.
 
 It is deliberately narrow and is **not** a substitute for markdownlint. If it
 reports something markdownlint does not, the pre-flight is wrong — it has had
@@ -204,7 +204,7 @@ fenced blocks.
 ## Python tooling
 
 `tools/gen_xml.py` is the only Python here. `make lint` runs ruff's linter and
-format check; `make fmt` fixes what it can. `SIM905` is switched off globally
+format check; `make format` fixes what it can. `SIM905` is switched off globally
 and `E501` for that one file — both with the reason written in
 `pyproject.toml`, because the keyword lists are prose blocks and the XML
 template lines cannot be wrapped. After touching the generator, run `make

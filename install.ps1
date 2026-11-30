@@ -1,3 +1,4 @@
+# (c) PARI-GP-ENGINE 2026
 <#
 .SYNOPSIS
     Install PARI-GP-ENGINE into the current Quarto project.

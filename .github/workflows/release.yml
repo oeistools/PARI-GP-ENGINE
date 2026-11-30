@@ -1,3 +1,4 @@
+# (c) PARI-GP-ENGINE 2026
 name: release
 
 on:
@@ -80,7 +81,8 @@ jobs:
             echo "quarto add oeistools/PARI-GP-ENGINE@$tag"
             echo '```'
             echo
-            echo 'Or download an archive below and unpack it into `_extensions/`.'
+            echo 'Or download an archive below and unpack it into' \
+              '`_extensions/`.'
           } >> release-notes.md
           cat release-notes.md
 
@@ -122,4 +124,6 @@ jobs:
           version: 1.9.38
 
       - name: Install the published release and render with it
-        run: ./tests/clean-install.sh "${{ github.event.inputs.tag || github.ref_name }}"
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: ./tests/clean-install.sh "$TAG"

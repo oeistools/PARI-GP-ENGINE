@@ -1,0 +1,4 @@
+# (c) PARI-GP-ENGINE 2026
+# Written by tools/gen_catalog.py on every `make syntax`: not formatted
+# by hand, only checked to be valid JSON.
+catalog/*.json

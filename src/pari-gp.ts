@@ -36,6 +36,8 @@ const kCellLanguage = "gp";
 /** Class put on emitted code blocks; matches <language name=...> in pari-gp.xml. */
 const kHighlightLanguage = "pari-gp";
 const kSyntaxDefinition = "pari-gp.xml";
+/** How long to wait for gp's output to close once the timeout has killed it. */
+const kKillGraceMs = 5000;
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -572,7 +574,16 @@ async function runGp(
       }
     })();
 
-    const result = await child.output();
+    // After the timeout, wait a few seconds for gp's output to close and no
+    // more: on Windows a killed process tree can leave the pipe open, and the
+    // render must end anyway (with the timeout message, below).
+    const gaveUp = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener("abort", () => {
+        setTimeout(() => reject(new Error("aborted")), kKillGraceMs);
+      });
+    });
+    gaveUp.catch(() => {/* only the race below needs it */});
+    const result = await Promise.race([child.output(), gaveUp]);
     await writing.catch(() => {/* gp quit before reading it all */});
     stdout = new TextDecoder().decode(result.stdout);
     // Killing gp on timeout ends its output early instead of raising.

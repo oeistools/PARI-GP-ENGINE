@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (c) PARI-GP-ENGINE 2026
 """Pre-flight for the mechanical markdownlint rules.
 
 There is no Node in every development environment, so `markdownlint-cli2` can

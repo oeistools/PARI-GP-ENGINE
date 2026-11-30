@@ -58,7 +58,7 @@ All notable changes to this project are documented here. The format follows
   script builds it with `paste` instead of `seq -s,`, which on macOS ends the
   list with a comma.
 
-- The web no longer loads Google Fonts (sin-google-fonts.scss: \$web-font-path: false; no font links).
+- The documentation site no longer loads Google Fonts.
 
 ### Fixed
 
@@ -77,7 +77,8 @@ All notable changes to this project are documented here. The format follows
   open, so no document rendered; drive letters are now also compared without
   case. And a cell past `timeout` hung the render: killing `cmd` left gp, its
   child, running with the output pipe open; the engine now kills the whole
-  process tree (`taskkill /T /F`).
+  process tree (`taskkill /T /F`), and gives up waiting for gp's output a
+  few seconds after the timeout, so the render always ends.
 - A document whose gp script is larger than the pipe (about 64 kB) and whose
   cells print a lot hung until the timeout: the engine wrote the whole script
   before reading gp's output, while gp, its output pipe full, had stopped

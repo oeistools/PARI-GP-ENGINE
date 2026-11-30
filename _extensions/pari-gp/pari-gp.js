@@ -4,6 +4,7 @@ var kEngineName = "pari-gp";
 var kCellLanguage = "gp";
 var kHighlightLanguage = "pari-gp";
 var kSyntaxDefinition = "pari-gp.xml";
+var kKillGraceMs = 5e3;
 var kDefaultConfig = {
   path: "gp",
   args: [],
@@ -366,7 +367,17 @@ async function runGp(codes, cfg, cwd, nonce) {
         });
       }
     })();
-    const result = await child.output();
+    const gaveUp = new Promise((_, reject) => {
+      controller.signal.addEventListener("abort", () => {
+        setTimeout(() => reject(new Error("aborted")), kKillGraceMs);
+      });
+    });
+    gaveUp.catch(() => {
+    });
+    const result = await Promise.race([
+      child.output(),
+      gaveUp
+    ]);
     await writing.catch(() => {
     });
     stdout = new TextDecoder().decode(result.stdout);

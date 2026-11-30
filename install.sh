@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# (c) PARI-GP-ENGINE 2026
 # Install PARI-GP-ENGINE into the current Quarto project, after checking that
 # everything it needs is present.
 #

@@ -1,3 +1,4 @@
+# (c) PARI-GP-ENGINE 2026
 project:
   type: website
   output-dir: _site

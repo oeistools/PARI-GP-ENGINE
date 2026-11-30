@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# (c) PARI-GP-ENGINE 2026
 """Generate _extensions/pari-gp/pari-gp.xml (KDE/Skylighting syntax definition)."""
 
 import html

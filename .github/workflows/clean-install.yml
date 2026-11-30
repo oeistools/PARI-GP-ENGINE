@@ -1,3 +1,4 @@
+# (c) PARI-GP-ENGINE 2026
 name: clean-install
 
 # Install the published extension the way a user does and render with it.
@@ -23,7 +24,8 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Release to install (e.g. v0.1.0), or --local for this tree"
+        description: >-
+          Release to install (e.g. v0.1.0), or --local for this tree
         required: false
         default: ""
 
