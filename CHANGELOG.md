@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Every text file keeps to 79 characters per line and 72 in comments and
+  docstrings; `make lint` and CI check it (`tools/check_widths.py`), and the
+  TypeScript is in `deno fmt` format at that width. Nothing changes for
+  users: the generated syntax definition and catalog are identical.
+
 ## [0.3.0] - 2026-12-01
 
 LaTeX output, structured diagnostics, export to JSON and CSV, a function

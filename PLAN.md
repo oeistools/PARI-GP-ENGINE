@@ -101,11 +101,11 @@ an error made documents fail to render merely because the stack grew.
 `-f` skips the user's `gprc` so a document renders the same everywhere. Both
 flags come first, so `args:` in the front matter can still override them.
 
-**The syntax definition is generated, not hand-written.**
-`tools/gen_xml.py` asks the installed gp for its function list. Hand-maintaining
-~1200 names across PARI releases is not realistic. Each help category is queried
-in its own gp invocation: piping several `?n` into one session silently drops
-some categories.
+**The syntax definition is generated, not hand-written.** `tools/gen_xml.py`
+asks the installed gp for its function list. Hand-maintaining ~1200 names
+across PARI releases is not realistic. Each help category is queried in its own
+gp invocation: piping several `?n` into one session silently drops some
+categories.
 
 **The compiled `pari-gp.js` is committed.**
 That is the file Quarto loads on `quarto add`; users must not need Deno.

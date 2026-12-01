@@ -52,6 +52,16 @@ jobs:
         with:
           args: "format --check"
 
+      # 79 characters a line, 72 in comments, in every text file; the
+      # TypeScript in Deno's format at 79, with the Deno Quarto ships.
+      - name: Check line widths and the TypeScript format
+        if: runner.os == 'Linux'
+        run: |
+          python3 tools/check_widths.py \
+            --skip '(^|/)pari-gp\.(js|xml)$' --skip '^catalog/'
+          deno="$(dirname "$(readlink -f "$(command -v quarto)")")"
+          "$deno"/tools/*/deno fmt --check --line-width 79 src/pari-gp.ts
+
       - name: Build the engine from source
         run: make build
 
@@ -64,17 +74,18 @@ jobs:
       - name: Render the examples
         run: make examples
 
-      # The suite above runs inside the repository, where `_extensions` and
-      # `_quarto.yml` are already in place. This installs the working tree the
-      # way `quarto add` installs a release, so a file missing from the
-      # extension directory fails here rather than after the tag is pushed.
+      # The suite above runs inside the repository, where `_extensions`
+      # and `_quarto.yml` are already in place. This installs the
+      # working tree the way `quarto add` installs a release, so a file
+      # missing from the extension directory fails here rather than
+      # after the tag is pushed.
       - name: Install this tree as an extension and render with it
         run: ./tests/clean-install.sh --local
 
-  # The engine has a Windows path (cmd instead of /bin/sh, install.ps1) that
-  # no runner exercised until conda-forge published a win-64 PARI/GP. The
-  # committed engine is used as it is (no Deno build); the suite runs in the
-  # runner's Git Bash, which has grep, seq and paste.
+  # The engine has a Windows path (cmd instead of /bin/sh, install.ps1)
+  # that no runner exercised until conda-forge published a win-64
+  # PARI/GP. The committed engine is used as it is (no Deno build); the
+  # suite runs in the runner's Git Bash, which has grep, seq and paste.
   windows:
     runs-on: windows-latest
 
@@ -106,9 +117,9 @@ jobs:
           micromamba activate pari
           ./install.ps1 -Check
 
-      # What a stock Windows has: Windows PowerShell 5.1 and a Restricted
-      # execution policy, which refuses to run .ps1 scripts at all.
-      # install.cmd must work there anyway.
+      # What a stock Windows has: Windows PowerShell 5.1 and a
+      # Restricted execution policy, which refuses to run .ps1 scripts
+      # at all. install.cmd must work there anyway.
       - name: Check prerequisites with install.cmd (Restricted policy)
         shell: cmd
         run: |
@@ -122,12 +133,13 @@ jobs:
         shell: bash -el {0}
         run: ./tests/run-tests.sh
 
-  # The job above uses the distribution's PARI/GP and the committed XML. This
-  # one regenerates the syntax definition from an older gp and runs everything
-  # against it, because both halves of the project depend on what gp prints:
-  # gen_xml.py parses its help output, and the engine parses `*** Warning:`.
-  # conda-forge has no 2.16 or 2.18 at all, so the usable steps are
-  # 2.13 / 2.15 / 2.17 / 2.19 (2.19.1 is the stable release since 2026-11).
+  # The job above uses the distribution's PARI/GP and the committed XML.
+  # This one regenerates the syntax definition from an older gp and runs
+  # everything against it, because both halves of the project depend on
+  # what gp prints: gen_xml.py parses its help output, and the engine
+  # parses `*** Warning:`. conda-forge has no 2.16 or 2.18 at all, so
+  # the usable steps are 2.13 / 2.15 / 2.17 / 2.19 (2.19.1 is the stable
+  # release since 2026-11).
   pari-versions:
     runs-on: ubuntu-latest
     strategy:
@@ -159,9 +171,10 @@ jobs:
         shell: bash -el {0}
         run: make build
 
-      # Regenerated, not the committed copy: a category that this gp prints
-      # differently would otherwise go unnoticed until someone ran `make
-      # syntax` on that version. The tests then assert on what came out.
+      # Regenerated, not the committed copy: a category that this gp
+      # prints differently would otherwise go unnoticed until someone
+      # ran `make syntax` on that version. The tests then assert on what
+      # came out.
       - name: Regenerate the syntax definition from this gp
         shell: bash -el {0}
         run: make syntax

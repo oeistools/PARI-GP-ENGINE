@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # (c) PARI-GP-ENGINE 2026
-# Install PARI-GP-ENGINE into the current Quarto project, after checking that
-# everything it needs is present.
+# Install PARI-GP-ENGINE into the current Quarto project, after checking
+# that everything it needs is present.
 #
-#   ./install.sh            check the prerequisites, then install the extension
-#   ./install.sh --check    only report what is present and what is missing
+#   ./install.sh            check the prerequisites, then install
+#   ./install.sh --check    only report what is present or missing
 #   ./install.sh --no-check install without checking first
 #
-# The extension can also be installed directly, without cloning this repo:
+# The extension can also be installed directly, without cloning this
+# repo:
 #
 #   quarto add oeistools/PARI-GP-ENGINE
 set -uo pipefail
@@ -49,16 +50,21 @@ check_gp() {
     echo "        Fedora        : sudo dnf install pari-gp"
     echo "        conda         : conda install -c conda-forge pari"
     echo
-    echo "        If gp is installed somewhere else, put this in your document:"
+    echo "        If gp is installed somewhere else, put this in your"
+    echo "        document:"
     echo "            pari-gp:"
     echo "              path: /path/to/gp"
     MISSING=$((MISSING+1)); return
   fi
-  local v; v="$("$gp" --version 2>&1 | sed -n 's/.*Version \([0-9.]*\).*/\1/p' | head -1)"
+  local v
+  v="$("$gp" --version 2>&1 \
+    | sed -n 's/.*Version \([0-9.]*\).*/\1/p' | head -1)"
   ok "$gp ${v:-(version unknown)} at $(command -v "$gp")"
 
   # A working gp must actually evaluate something.
-  local answer; answer="$(printf 'print(6*7)\nquit\n' | "$gp" -q -f 2>&1 | tr -d '[:space:]')"
+  local answer
+  answer="$(printf 'print(6*7)\nquit\n' | "$gp" -q -f 2>&1 \
+    | tr -d '[:space:]')"
   if [ "$answer" = "42" ]; then
     ok "$gp evaluates expressions correctly"
   else
@@ -89,7 +95,8 @@ if [ "${1:-}" = "--check" ]; then
 fi
 
 if [ "$MISSING" -ne 0 ] && [ "${1:-}" != "--no-check" ]; then
-  echo "Not installing: $MISSING requirement(s) missing (use --no-check to override)."
+  echo "Not installing: $MISSING requirement(s) missing" \
+    "(use --no-check to override)."
   exit 1
 fi
 

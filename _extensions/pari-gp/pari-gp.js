@@ -251,7 +251,7 @@ function exportHelpers(n) {
     String.raw`qpg_json_${n}(x) = my(t = type(x)); if(t == "t_INT", ` + String.raw`if(abs(x) < 2^53, Str(x), qpg_jstr_${n}(Str(x))), ` + String.raw`t == "t_VEC" || t == "t_COL" || t == "t_LIST", ` + String.raw`Str("[", strjoin(apply(qpg_json_${n}, Vec(x)), ","), "]"), ` + String.raw`t == "t_MAT", Str("[", strjoin(vector(matsize(x)[1], i, ` + String.raw`qpg_json_${n}(x[i, ])), ","), "]"), ` + String.raw`t == "t_STR", qpg_jstr_${n}(x), qpg_jstr_${n}(Str(x)));`,
     String.raw`qpg_field_${n}(v) = my(s = if(type(v) == "t_STR", v, Str(v))); ` + String.raw`if(#strsplit(s, ",") > 1 || #strsplit(s, "\"") > 1, ` + String.raw`Str("\"", strjoin(strsplit(s, "\""), "\"\""), "\""), s);`,
     String.raw`qpg_row_${n}(v) = strjoin(apply(qpg_field_${n}, Vec(v)), ",");`,
-    String.raw`qpg_csv_${n}(x) = my(t = type(x)); if(t == "t_MAT", ` + String.raw`strjoin(vector(matsize(x)[1], i, qpg_row_${n}(x[i, ])), "\n"), ` + String.raw`t == "t_VEC" || t == "t_COL" || t == "t_LIST", my(v = Vec(x)); ` + String.raw`if(#v && type(v[1]) == "t_VEC", strjoin(apply(qpg_row_${n}, v), ` + String.raw`"\n"), strjoin(apply(qpg_field_${n}, v), "\n")), qpg_field_${n}(x));`
+    String.raw`qpg_csv_${n}(x) = my(t = type(x)); if(t == "t_MAT", ` + String.raw`strjoin(vector(matsize(x)[1], i, qpg_row_${n}(x[i, ])), "\n"), ` + String.raw`t == "t_VEC" || t == "t_COL" || t == "t_LIST", my(v = Vec(x)); ` + String.raw`if(#v && type(v[1]) == "t_VEC", strjoin(apply(qpg_row_${n}, v), ` + String.raw`"\n"), strjoin(apply(qpg_field_${n}, v), "\n")), ` + String.raw`qpg_field_${n}(x));`
   ];
 }
 function exportCell(code, file, nonce) {
@@ -383,7 +383,9 @@ async function runGp(codes, cfg, cwd, nonce) {
     stdout = new TextDecoder().decode(result.stdout);
     if (controller.signal.aborted) throw new Error("aborted");
   } catch (err) {
-    if (err instanceof Deno.errors.NotFound) throw new Error(kMissingGp(cfg.path));
+    if (err instanceof Deno.errors.NotFound) {
+      throw new Error(kMissingGp(cfg.path));
+    }
     if (controller.signal.aborted) {
       throw new Error(`PARI/GP did not finish within ${cfg.timeout}s. Raise the limit with "pari-gp: { timeout: <seconds> }" in the document front matter.`);
     }
@@ -453,7 +455,9 @@ function trimOutput(s) {
 }
 function fence(content) {
   let longest = 0;
-  for (const m of content.matchAll(/^`{3,}/gm)) longest = Math.max(longest, m[0].length);
+  for (const m of content.matchAll(/^`{3,}/gm)) {
+    longest = Math.max(longest, m[0].length);
+  }
   return "`".repeat(Math.max(3, longest + 1));
 }
 function codeBlock(content, attrs) {

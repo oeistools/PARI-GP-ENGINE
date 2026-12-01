@@ -37,9 +37,19 @@ $Repo      = 'oeistools/PARI-GP-ENGINE'
 $QuartoMin = [version]'1.9.0'
 $script:Missing = 0
 
-function Write-Ok   { param($m) Write-Host "  [OK] $m"   -ForegroundColor Green }
-function Write-Bad  { param($m) Write-Host "  [--] $m"   -ForegroundColor Red; $script:Missing++ }
-function Write-Warn { param($m) Write-Host "  [!!] $m"   -ForegroundColor Yellow }
+function Write-Ok {
+    param($m)
+    Write-Host "  [OK] $m" -ForegroundColor Green
+}
+function Write-Bad {
+    param($m)
+    Write-Host "  [--] $m" -ForegroundColor Red
+    $script:Missing++
+}
+function Write-Warn {
+    param($m)
+    Write-Host "  [!!] $m" -ForegroundColor Yellow
+}
 
 function Test-Quarto {
     $exe = Get-Command quarto -ErrorAction SilentlyContinue
@@ -52,32 +62,38 @@ function Test-Quarto {
     if ($v -and $v -ge $QuartoMin) {
         Write-Ok "quarto $raw (engine extensions need >= $QuartoMin)"
     } else {
-        Write-Bad "quarto $raw is too old - engine extensions need >= $QuartoMin"
+        Write-Bad ("quarto $raw is too old - engine extensions need " +
+            ">= $QuartoMin")
     }
 }
 
 function Test-PariGp {
     # Applications only: in PowerShell "gp" is a built-in alias of
     # Get-ItemProperty, which Get-Command would find first.
-    $exe = Get-Command $Gp -CommandType Application -ErrorAction SilentlyContinue |
+    $exe = Get-Command $Gp -CommandType Application `
+        -ErrorAction SilentlyContinue |
         Select-Object -First 1
     if (-not $exe) {
         Write-Bad "$Gp not found - install PARI/GP from https://pari.math.u-bordeaux.fr/download.html"
-        Write-Host '        Windows : download the self-installing binary, or use WSL'
+        Write-Host ('        Windows : download the self-installing ' +
+            'binary, or use WSL')
         Write-Host '        conda   : conda install -c conda-forge pari'
         Write-Host ''
-        Write-Host '        If gp is installed somewhere else, put this in your document:'
+        Write-Host ('        If gp is installed somewhere else, put ' +
+            'this in your document:')
         Write-Host '            pari-gp:'
         Write-Host '              path: C:/Program Files/PARI/gp.exe'
         return
     }
     $raw = (& $exe.Source --version 2>&1 | Out-String)
-    $ver = if ($raw -match 'Version\s+([0-9.]+)') { $Matches[1] } else { 'unknown' }
+    $ver = 'unknown'
+    if ($raw -match 'Version\s+([0-9.]+)') { $ver = $Matches[1] }
     Write-Ok "$Gp $ver at $($exe.Source)"
 
-    # gp reads its input from a file, not from a PowerShell pipe: Windows
-    # PowerShell 5.1 re-encodes piped text, and gp then sees an invalid
-    # token. WriteAllText writes UTF-8 without a BOM, with these LF endings.
+    # gp reads its input from a file, not from a PowerShell pipe:
+    # Windows PowerShell 5.1 re-encodes piped text, and gp then sees an
+    # invalid token. WriteAllText writes UTF-8 without a BOM, with these
+    # LF endings.
     $in = New-TemporaryFile
     $out = New-TemporaryFile
     try {
@@ -114,12 +130,16 @@ if ($Check) { Test-Extension }
 Write-Host ''
 
 if ($Check) {
-    if ($script:Missing -eq 0) { Write-Host 'Everything needed is present.'; exit 0 }
+    if ($script:Missing -eq 0) {
+        Write-Host 'Everything needed is present.'
+        exit 0
+    }
     Write-Host "$($script:Missing) requirement(s) missing."; exit 1
 }
 
 if ($script:Missing -ne 0 -and -not $NoCheck) {
-    Write-Host "Not installing: $($script:Missing) requirement(s) missing (use -NoCheck to override)."
+    Write-Host ("Not installing: $($script:Missing) requirement(s) " +
+        "missing (use -NoCheck to override).")
     exit 1
 }
 

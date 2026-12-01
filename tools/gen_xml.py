@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # (c) PARI-GP-ENGINE 2026
-"""Generate _extensions/pari-gp/pari-gp.xml (KDE/Skylighting syntax definition)."""
+"""Generate pari-gp.xml, the KDE/Skylighting syntax definition."""
 
 import html
 import re
@@ -19,23 +19,25 @@ my local global goto""".split()
 CONSTANTS = "Pi Euler Catalan I oo".split()
 
 MEMBERS = """a1 a2 a3 a4 a6 area b2 b4 b6 b8 bid bnf c4 c6 clgp cyc diff disc e
-eta f fu gen group index j mod nf no normfu omega orders p pol polabs r1 r2 reg
+eta f fu gen group index j mod nf no normfu omega orders p pol polabs r1
+r2 reg
 roots sign t2 tate tu zk zkst""".split()
 
 DEFAULTS = """TeXstyle breakloop colors compatible datadir debug debugfiles
 debugmem echo factor_add_primes factor_proven format graphcolormap
 graphcolors help histfile histsize lines linewrap log logfile nbthreads
-new_galois_format output parisize parisizemax path prettyprinter primelimit
-prompt prompt_cont psfile readline realbitprecision realprecision recover
-secure seriesprecision simplify sopath strictargs strictmatch threadsize
+new_galois_format output parisize parisizemax path prettyprinter
+primelimit prompt prompt_cont psfile readline realbitprecision
+realprecision recover secure seriesprecision simplify sopath strictargs
+strictmatch threadsize
 threadsizemax timer""".split()
 
 
 def ask(gp, query):
     """Return what gp prints for one help ``query``, errors included."""
     try:
-        # stderr into stdout, as "2>&1" did, but without a shell: the same
-        # on Windows, and no quoting of the gp path
+        # stderr into stdout, as "2>&1" did, but without a shell: the
+        # same on Windows, and no quoting of the gp path
         return subprocess.run(
             [*shlex.split(gp), "-f"],
             input=f"{query}\n",
@@ -53,9 +55,9 @@ def topics(gp="gp"):
     """Return the numbers of the help topics that list functions.
 
     Only when ``? *`` does not list the functions (see :func:`harvest`).
-    Read from gp's own numbered list rather than assumed: up to 2.17 ``?``
-    shows it, and 2.19 moved it to ``? *``. Topic 0 (the user's own
-    functions) and the one about the PARI community list no built-in
+    Read from gp's own numbered list rather than assumed: up to 2.17
+    ``?`` shows it, and 2.19 moved it to ``? *``. Topic 0 (the user's
+    own functions) and the one about the PARI community list no built-in
     functions.
     """
     listing = ask(gp, "?") + "\n" + ask(gp, "? *")
@@ -82,22 +84,23 @@ def words(text):
 def harvest(gp="gp"):
     """Ask the installed gp for its function list.
 
-    ``? *`` lists every built-in function in one query, and ``?.`` the member
-    functions. That does not depend on how gp numbers its help topics, which
-    2.19 changed (its ``?`` no longer shows a numbered list at all). A gp
-    without ``? *`` falls back to one gp invocation per help topic: when
-    several ?n requests are piped into a single session gp silently drops
-    some of them, leaving whole categories out. How many functions came, and
-    from where, goes to stderr.
+    ``? *`` lists every built-in function in one query, and ``?.`` the
+    member functions. That does not depend on how gp numbers its help
+    topics, which 2.19 changed (its ``?`` no longer shows a numbered
+    list at all). A gp without ``? *`` falls back to one gp invocation
+    per help topic: when several ?n requests are piped into a single
+    session gp silently drops some of them, leaving whole categories
+    out. How many functions came, and from where, goes to stderr.
     """
     banner = set(
         """GP PARI CALCULATOR Version released amd64 arm64 running linux
-        darwin windows x86 kernel bit compiled gcc clang Ubuntu Debian threading
-        engine pthread nbthreads readline disabled enabled extended help
-        Copyright The Group is free software covered by the GNU General Public
-        License and comes WITHOUT ANY WARRANTY WHATSOEVER Type for how to get
-        moral possibly technical support quit Goodbye parisize primelimit
-        factorlimit RETURN Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec GMP
+        darwin windows x86 kernel bit compiled gcc clang Ubuntu Debian
+        threading engine pthread nbthreads readline disabled enabled
+        extended help Copyright The Group is free software covered by
+        the GNU General Public License and comes WITHOUT ANY WARRANTY
+        WHATSOEVER Type for how to get moral possibly technical support
+        quit Goodbye parisize primelimit factorlimit RETURN Jan Feb Mar
+        Apr May Jun Jul Aug Sep Oct Nov Dec GMP
         MPIR version single multi""".split()
     )
     star = ask(gp, "? *")
@@ -130,7 +133,7 @@ def version(gp="gp"):
 
 
 def lst(name, items):
-    """Return the XML ``<list>`` element that holds one group of keywords.
+    """Return the XML ``<list>`` element of one group of keywords.
 
     Each item is HTML-escaped and indented to sit inside the generated
     ``<highlighting>`` block.
@@ -142,10 +145,10 @@ def lst(name, items):
 def main():
     """Write the PARI/GP syntax definition XML file and report its size.
 
-    The gp executable is taken from ``sys.argv[1]`` (default ``gp``) and the
-    output path from ``sys.argv[2]`` (default ``pari-gp.xml``). The function
-    list comes from :func:`harvest`, minus the words already listed in the
-    control-flow, constant and default groups.
+    The gp executable is taken from ``sys.argv[1]`` (default ``gp``) and
+    the output path from ``sys.argv[2]`` (default ``pari-gp.xml``). The
+    function list comes from :func:`harvest`, minus the words already
+    listed in the control-flow, constant and default groups.
     """
     gp = sys.argv[1] if len(sys.argv) > 1 else "gp"
     fns = harvest(gp)
@@ -153,6 +156,8 @@ def main():
     fns = [f for f in fns if f not in known]
     pariver = version(gp)
 
+    # check-widths: off (the XML template: wrapping it would change the
+    # file it writes)
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE language SYSTEM "language.dtd">
 <!--
@@ -254,6 +259,7 @@ def main():
   </general>
 </language>
 """
+    # check-widths: on
     dest = sys.argv[2] if len(sys.argv) > ARG_DEST else "pari-gp.xml"
     with open(dest, "w") as fh:
         fh.write(xml)

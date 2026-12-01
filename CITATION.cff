@@ -1,6 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "PARI-GP-ENGINE: a Quarto execution engine and syntax highlighter for PARI/GP"
+title: >-
+  PARI-GP-ENGINE: a Quarto execution engine and syntax highlighter
+  for PARI/GP
 abstract: >-
   A Quarto engine extension that executes PARI/GP code blocks with the gp
   interpreter, keeping one gp session per document, together with a
@@ -27,7 +29,8 @@ keywords:
 references:
   - type: software
     title: "PARI/GP"
-    abstract: "A computer algebra system for fast computations in number theory."
+    abstract: >-
+      A computer algebra system for fast computations in number theory.
     authors:
       - name: "The PARI Group"
         address: "Univ. Bordeaux, CNRS, INRIA, IMB, UMR 5251"

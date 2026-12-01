@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # (c) PARI-GP-ENGINE 2026
-# Install the published extension the way a user does and render with it.
+# Install the published extension the way a user does and render with
+# it.
 #
 #   ./tests/clean-install.sh            install v$(cat VERSION)
 #   ./tests/clean-install.sh v0.1.0     install that release
-#   ./tests/clean-install.sh --local    install from this working tree instead
+#   ./tests/clean-install.sh --local    install this working tree
 #
-# This is the one test that does not use the repository: it runs `quarto add`
-# in an empty directory outside it, so nothing — not `_quarto.yml`, not the
-# `_extensions` at the repository root — can make a broken release look
-# installable. It was done by hand for 0.1.0; a rotting release is exactly the
-# kind of thing nobody notices until someone tries to install it.
+# This is the one test that does not use the repository: it runs `quarto
+# add` in an empty directory outside it, so nothing — not `_quarto.yml`,
+# not the `_extensions` at the repository root — can make a broken
+# release look installable. It was done by hand for 0.1.0; a rotting
+# release is exactly the kind of thing nobody notices until someone
+# tries to install it.
 set -uo pipefail
 
 REPO_SLUG="${REPO_SLUG:-oeistools/PARI-GP-ENGINE}"
@@ -27,8 +29,9 @@ case "${1:---release}" in
   *) source="$1" ;;
 esac
 
-# Outside the repository, so that a standalone render is really standalone:
-# a document under the project root would find _extensions without installing.
+# Outside the repository, so that a standalone render is really
+# standalone: a document under the project root would find _extensions
+# without installing.
 work="$(mktemp -d "${TMPDIR:-/tmp}/qpg-clean-install.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
@@ -74,14 +77,16 @@ QMD
 cd "$work" || exit 1
 
 if ! quarto add "$source" --no-prompt >"$work/add.log" 2>&1; then
-  red "ERROR  quarto add $source failed"; sed 's/^/       /' "$work/add.log" | tail -20
+  red "ERROR  quarto add $source failed"
+  sed 's/^/       /' "$work/add.log" | tail -20
   exit 1
 fi
 green "installed $(find "$work/_extensions" -name _extension.yml -exec \
                     sed -n 's/^version: */version /p' {} +)"
 
-# The XML ships alongside the engine; an archive that dropped it would still
-# install, and every document would then render without highlighting.
+# The XML ships alongside the engine; an archive that dropped it would
+# still install, and every document would then render without
+# highlighting.
 for f in _extension.yml pari-gp.js pari-gp.xml; do
   if find "$work/_extensions" -name "$f" | grep -q .; then
     green "  PASS  the installed extension contains $f"; PASS=$((PASS+1))
@@ -91,7 +96,8 @@ for f in _extension.yml pari-gp.js pari-gp.xml; do
 done
 
 if ! quarto render smoke.qmd --to html >"$work/render.log" 2>&1; then
-  red "ERROR  rendering failed"; sed 's/^/       /' "$work/render.log" | tail -30
+  red "ERROR  rendering failed"
+  sed 's/^/       /' "$work/render.log" | tail -30
   exit 1
 fi
 

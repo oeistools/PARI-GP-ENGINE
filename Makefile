@@ -3,12 +3,12 @@
 # PARI/GP
 #
 # Common targets:
-#   make build     compile src/pari-gp.ts to _extensions/pari-gp/pari-gp.js
-#   make syntax    regenerate pari-gp.xml and catalog/ from the installed gp
-#   make test      render the test documents and check their output
-#   make clean-install  install the published extension and render with it
+#   make build     compile src/pari-gp.ts to pari-gp.js
+#   make syntax    pari-gp.xml and catalog/ from the installed gp
+#   make test      render the test documents and check them
+#   make clean-install  install the extension and render with it
 #   make examples  render everything under examples/
-#   make check     doctor + lint + build + syntax check + test + examples
+#   make check     doctor, lint, build, syntax, tests, examples
 #   make release   check, then tag the version (bump it first)
 #   make clean     remove rendered output
 
@@ -16,6 +16,10 @@ GP      ?= gp
 QUARTO  ?= quarto
 PYTHON  ?= python3
 RUFF    ?= ruff
+# The Deno that Quarto ships, for `deno fmt`; a deno on PATH otherwise.
+DENO    ?= $(firstword $(wildcard $(dir $(realpath $(shell \
+             command -v $(QUARTO))))tools/*/deno) deno)
+WIDTHS  := --skip '(^|/)pari-gp\.(js|xml)$$' --skip '^catalog/'
 
 EXT_DIR := _extensions/pari-gp
 ENGINE  := $(EXT_DIR)/pari-gp.js
@@ -67,14 +71,17 @@ docs: build ## Render the documentation site into docs/_site
 docs-preview: build ## Serve the documentation site with live reload
 	$(QUARTO) preview docs
 
-lint: ## Lint Python with ruff and pre-flight the Markdown
+lint: ## Lint Python, TypeScript, Markdown and every line's width
 	$(RUFF) check tools/
 	$(RUFF) format --check tools/
+	$(DENO) fmt --check --line-width 79 $(SOURCE)
 	$(PYTHON) tools/check_markdown.py *.md
+	$(PYTHON) tools/check_widths.py $(WIDTHS)
 
-format: ## Reformat Python and fix the mechanical Markdown rules
+format: ## Reformat Python and TypeScript, fix mechanical Markdown rules
 	$(RUFF) format tools/
 	$(RUFF) check --fix tools/
+	$(DENO) fmt --line-width 79 $(SOURCE)
 	$(PYTHON) tools/check_markdown.py --fix *.md
 
 doctor: ## Report whether Quarto, PARI/GP and the engine are usable

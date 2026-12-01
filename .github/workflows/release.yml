@@ -37,8 +37,8 @@ jobs:
         with:
           version: 1.9.38
 
-      # A tag that disagrees with VERSION or _extension.yml would ship an
-      # extension that reports the wrong version to `quarto add`.
+      # A tag that disagrees with VERSION or _extension.yml would ship
+      # an extension that reports the wrong version to `quarto add`.
       - name: Check the tag agrees with VERSION and _extension.yml
         run: make release-check V=${{ steps.version.outputs.version }}
 
@@ -56,9 +56,10 @@ jobs:
       - name: Build the release archives
         run: make package V=${{ steps.version.outputs.version }}
 
-      # Written to a file rather than a step output: the changelog contains
-      # backticks, which a shell would treat as command substitution if the
-      # text were interpolated into the `gh release create` command line.
+      # Written to a file rather than a step output: the changelog
+      # contains backticks, which a shell would treat as command
+      # substitution if the text were interpolated into the `gh release
+      # create` command line.
       - name: Extract this version's changelog section
         run: |
           v='${{ steps.version.outputs.version }}'
@@ -96,10 +97,11 @@ jobs:
             --verify-tag \
             dist/*.tar.gz dist/*.zip
 
-  # The release is created with GITHUB_TOKEN, and GitHub does not start new
-  # workflow runs from GITHUB_TOKEN events — so the `release: published`
-  # trigger in clean-install.yml never fires for our own releases. Installing
-  # the freshly published tag here is what actually proves it is installable.
+  # The release is created with GITHUB_TOKEN, and GitHub does not start
+  # new workflow runs from GITHUB_TOKEN events — so the `release:
+  # published` trigger in clean-install.yml never fires for our own
+  # releases. Installing the freshly published tag here is what actually
+  # proves it is installable.
   verify-install:
     needs: release
     runs-on: ${{ matrix.os }}

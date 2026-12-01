@@ -1,9 +1,10 @@
-# The only Python in this repository is tools/gen_xml.py, which generates the
-# PARI/GP syntax definition. This file exists to configure ruff for it.
+# The only Python in this repository is tools/gen_xml.py, which
+# generates the PARI/GP syntax definition. This file exists to configure
+# ruff for it.
 
 [tool.ruff]
 target-version = "py39"
-line-length = 88
+line-length = 79
 src = ["tools"]
 
 [tool.ruff.lint]
@@ -20,10 +21,14 @@ select = [
 ]
 ignore = [
     # The PARI/GP keyword lists are written as prose blocks and split on
-    # whitespace. Spelling them as list literals would turn five readable
-    # paragraphs into five screens of quoted strings.
+    # whitespace. Spelling them as list literals would turn five
+    # readable paragraphs into five screens of quoted strings.
     "SIM905",
 ]
+
+[tool.ruff.lint.pycodestyle]
+# Comments and docstrings: 72 characters (W505), code: 79.
+max-doc-length = 72
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
@@ -32,8 +37,8 @@ convention = "numpy"
 quote-style = "double"
 
 [tool.ruff.lint.per-file-ignores]
-# gen_xml.py is largely a template of the XML it emits. Several <RegExpr> lines
-# are longer than the limit and cannot be wrapped without changing the output
-# or making the template unreadable.
+# gen_xml.py is largely a template of the XML it emits. Several
+# <RegExpr> lines are longer than the limit and cannot be wrapped
+# without changing the output or making the template unreadable.
 "tools/gen_xml.py" = ["E501"]
 "tests/*" = ["D103"]

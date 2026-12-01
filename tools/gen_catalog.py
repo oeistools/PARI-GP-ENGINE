@@ -3,15 +3,16 @@
 
 Two files for editors, from the same installed gp as ``gen_xml.py``:
 
-- ``catalog/pari-gp.json``: every built-in function with its signature and
-  gp's short help (``?name``), plus the control-flow words, constants,
-  defaults and member functions; for completion and hover help.
+- ``catalog/pari-gp.json``: every built-in function with its signature
+  and gp's short help (``?name``), plus the control-flow words,
+  constants, defaults and member functions; for completion and hover
+  help.
 - ``catalog/pari-gp.tmLanguage.json``: a TextMate grammar (VS Code and
   others) with the same word lists as ``pari-gp.xml``.
 
-All the ``?name`` queries go to one gp session, each after a marker line,
-so the 1200 or so of them take a fraction of a second; a function whose
-help comes back empty fails the run rather than leaving a hole.
+All the ``?name`` queries go to one gp session, each after a marker
+line, so the 1200 or so of them take a fraction of a second; a function
+whose help comes back empty fails the run rather than leaving a hole.
 
 Usage: ``python3 tools/gen_catalog.py [gp] [directory]``.
 """
@@ -54,7 +55,7 @@ def short_help(gp, names):
 
 
 def entry(name, text):
-    """Return one catalog entry: the signature and summary if gp gives one."""
+    """Return a catalog entry, with its signature if gp gives one."""
     m = SIGNATURE.match(text)
     if m:
         return {"name": name, "signature": m.group(1), "help": m.group(2)}
@@ -101,7 +102,9 @@ def grammar(functions, pariver):
                 "name": "string.quoted.double.gp",
                 "begin": '"',
                 "end": '"',
-                "patterns": [{"name": "constant.character.escape.gp", "match": r"\\."}],
+                "patterns": [
+                    {"name": "constant.character.escape.gp", "match": r"\\."}
+                ],
             },
             "metacommands": {
                 "name": "keyword.other.metacommand.gp",

@@ -2,12 +2,14 @@
 # (c) PARI-GP-ENGINE 2026
 """Pre-flight for the mechanical markdownlint rules.
 
-There is no Node in every development environment, so `markdownlint-cli2` can
-only run in CI. This catches the whitespace-shaped rules that a scripted edit
-is most likely to break, before a push spends a CI run discovering them.
+There is no Node in every development environment, so
+`markdownlint-cli2` can only run in CI. This catches the
+whitespace-shaped rules that a scripted edit is most likely to break,
+before a push spends a CI run discovering them.
 
-It is NOT a replacement for markdownlint: CI remains the authority. Rules
-covered here are MD009, MD012, MD047 and the delimiter half of MD060.
+It is NOT a replacement for markdownlint: CI remains the authority.
+Rules covered here are MD009, MD012, MD047 and the delimiter half of
+MD060.
 
     python3 tools/check_markdown.py [--fix] [files...]
 """
@@ -45,12 +47,14 @@ def check(path, fix=False):
     path : str
         Markdown file to read, as UTF-8.
     fix : bool, optional
-        If true and problems were found, rewrite the file with them fixed.
+        If true and problems were found, rewrite the file with them
+        fixed.
 
     Returns
     -------
     list of tuple
-        ``(line, rule, message)`` for each problem, with ``line`` 1-based.
+        ``(line, rule, message)`` for each problem, with ``line``
+        1-based.
     """
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
@@ -61,9 +65,10 @@ def check(path, fix=False):
 
     for i, line, in_fence in outside_fences(lines):
         if in_fence:
-            # A fenced block interrupts any run of blank lines: without this
-            # reset, a blank line before a block and one after it count as
-            # consecutive and MD012 fires where markdownlint sees nothing.
+            # A fenced block interrupts any run of blank lines: without
+            # this reset, a blank line before a block and one after it
+            # count as consecutive and MD012 fires where markdownlint
+            # sees nothing.
             blanks = 0
             out.append(line)
             continue
@@ -76,12 +81,16 @@ def check(path, fix=False):
         if fixed_line.strip() == "":
             blanks += 1
             if blanks > 1:
-                problems.append((i + 1, "MD012", "multiple consecutive blank lines"))
+                problems.append(
+                    (i + 1, "MD012", "multiple consecutive blank lines")
+                )
                 continue
         else:
             blanks = 0
             if fixed_line.lstrip().startswith("|") and DELIM.match(fixed_line):
-                cells = [c.strip() for c in fixed_line.strip().strip("|").split("|")]
+                cells = [
+                    c.strip() for c in fixed_line.strip().strip("|").split("|")
+                ]
                 compact = "| " + " | ".join(cells) + " |"
                 if fixed_line != compact:
                     problems.append(
@@ -90,9 +99,12 @@ def check(path, fix=False):
                     fixed_line = compact
         out.append(fixed_line)
 
-    # MD047 is about the file's ending only, not about anything fixed above.
+    # MD047 is about the file's ending only, not about anything fixed
+    # above.
     if not text.endswith("\n") or text.endswith("\n\n"):
-        problems.append((len(lines), "MD047", "file should end with one newline"))
+        problems.append(
+            (len(lines), "MD047", "file should end with one newline")
+        )
 
     if fix and problems:
         with open(path, "w", encoding="utf-8") as fh:
@@ -101,11 +113,11 @@ def check(path, fix=False):
 
 
 def main():
-    """Run the checker on the files named in ``sys.argv`` and return the exit status.
+    """Check the files named in ``sys.argv``; return the exit status.
 
-    ``--fix`` rewrites the files instead of only reporting. Returns 0 when no
-    problem is found (or all were fixed), 1 when problems remain, and 2 when no
-    file is given.
+    ``--fix`` rewrites the files instead of only reporting. Returns 0
+    when no problem is found (or all were fixed), 1 when problems
+    remain, and 2 when no file is given.
     """
     args = sys.argv[1:]
     fix = "--fix" in args

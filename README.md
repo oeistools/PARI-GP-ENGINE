@@ -1,7 +1,8 @@
 # PARI-GP-ENGINE
 
 <p align="center">
-  <img src="assets/logo.png" alt="PARI-GP-ENGINE: a Quarto engine for PARI/GP" width="220">
+  <img src="assets/logo.png" width="220"
+       alt="PARI-GP-ENGINE: a Quarto engine for PARI/GP">
 </p>
 
 [![CI](https://github.com/oeistools/PARI-GP-ENGINE/actions/workflows/test.yml/badge.svg)](https://github.com/oeistools/PARI-GP-ENGINE/actions/workflows/test.yml)
@@ -40,12 +41,13 @@ factor(p - 1)
 
 ## Requirements
 
-- **Quarto ≥ 1.9** — engine extensions do not exist in earlier versions.
-- **PARI/GP ≥ 2.13** — the `gp` executable must be on your `PATH` (or named
+- **Quarto ≥ 1.9** — engine extensions do not exist in earlier versions. -
+  **PARI/GP ≥ 2.13** — the `gp` executable must be on your `PATH` (or named
   explicitly, see below). CI tests 2.13.3, 2.15.5, 2.17.3 and 2.19.1; the
-  shipped `pari-gp.xml` lists the 2.17 function set, so on an older gp a handful of
-  names it does not have are highlighted as functions anyway. Nothing else
-  differs, and `make syntax` regenerates the list for whatever gp you have.
+  shipped `pari-gp.xml` lists the 2.17 function set, so on an older gp a
+  handful of names it does not have are highlighted as functions anyway.
+  Nothing else differs, and `make syntax` regenerates the list for whatever gp
+  you have.
 
 ## Installing
 
