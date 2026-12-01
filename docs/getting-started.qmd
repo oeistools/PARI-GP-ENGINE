@@ -35,7 +35,9 @@ the repository and run the installer:
 ./install.sh            # check, then install
 ```
 
-On Windows use `./install.ps1` instead.
+On Windows use `install.cmd` instead (or `install.cmd -Check`): it runs
+`install.ps1` even where PowerShell's execution policy refuses scripts,
+which is the default on Windows, without changing that setting.
 
 ## Your first document
 

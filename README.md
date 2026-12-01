@@ -34,7 +34,7 @@ factor(p - 1)
 | --- | --- |
 | **Quarto** | 1.9 or newer |
 | **PARI/GP** | 2.13 or newer — CI tests 2.13.3, 2.15.5, 2.17.3 and 2.19.1 |
-| **Platforms** | Linux and macOS, both tested in CI; Windows is implemented (`cmd` instead of `/bin/sh`, `install.ps1`) but not tested there |
+| **Platforms** | Linux, macOS and Windows, all tested in CI (Windows since 0.3.0) |
 | **Install** | `quarto add oeistools/PARI-GP-ENGINE` |
 | **Licence** | MIT — gp is run as an external program, so its GPL does not reach this code |
 
@@ -58,9 +58,14 @@ first and tells you exactly what is missing:
 
 ```bash
 ./install.sh            # Linux, macOS
-./install.ps1           # Windows
+install.cmd             # Windows (cmd or PowerShell)
 ./install.sh --check    # report only, install nothing
 ```
+
+On Windows, `install.cmd` runs `install.ps1` whatever the PowerShell
+execution policy: a stock Windows refuses to run `.ps1` scripts ("running
+scripts is disabled on this system"), and `install.cmd` allows it for that
+one run without changing any setting. `install.cmd -Check` reports only.
 
 ## Using it
 
@@ -399,9 +404,9 @@ inspect them first.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). PARI/GP itself is GPL software by the PARI Group;
-this extension drives `gp` as an external program and neither includes nor
-links against it.
+(c) Enrique Pérez Herrero. MIT, see [LICENSE](LICENSE). PARI/GP itself is GPL
+software by the PARI Group; this extension drives `gp` as an external program
+and neither includes nor links against it.
 
 ## Citing
 

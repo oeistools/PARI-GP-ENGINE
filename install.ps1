@@ -20,7 +20,9 @@
     Name or full path of the gp executable (default: gp).
 
 .EXAMPLE
-    ./install.ps1
+    install.cmd
+    Runs this script whatever the execution policy (Windows refuses .ps1
+    scripts by default).
 .EXAMPLE
     ./install.ps1 -Check
 #>

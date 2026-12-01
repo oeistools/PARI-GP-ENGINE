@@ -67,6 +67,11 @@ catalog for editors and a tested Windows path, plus the fixes they brought.
 
 ### Fixed
 
+- `install.ps1` failed on a stock Windows, whose PowerShell execution policy
+  refuses to run `.ps1` scripts. `install.cmd` runs it for that one run
+  without changing any setting; CI now checks it with Windows PowerShell 5.1
+  under a Restricted policy, as well as `install.ps1` with PowerShell 7.
+
 - `install.ps1 -Check` never ran gp: in PowerShell `gp` is a built-in alias
   of `Get-ItemProperty`, which `Get-Command gp` finds first, so the check
   failed with "Cannot find path ...\--version" on every Windows machine. It

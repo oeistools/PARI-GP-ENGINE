@@ -100,11 +100,23 @@ jobs:
           quarto --version
           gp --version 2>&1 | head -3
 
-      - name: Check prerequisites with install.ps1
+      - name: Check prerequisites with install.ps1 (PowerShell 7)
         shell: pwsh
         run: |
           micromamba activate pari
           ./install.ps1 -Check
+
+      # What a stock Windows has: Windows PowerShell 5.1 and a Restricted
+      # execution policy, which refuses to run .ps1 scripts at all.
+      # install.cmd must work there anyway.
+      - name: Check prerequisites with install.cmd (Restricted policy)
+        shell: cmd
+        run: |
+          powershell -NoProfile -Command ^
+            "Set-ExecutionPolicy -Scope CurrentUser Restricted -Force"
+          set "PATH=%MAMBA_ROOT_PREFIX%\envs\pari\Library\bin;%PATH%"
+          call install.cmd -Check
+          if errorlevel 1 exit /b 1
 
       - name: Run the tests
         shell: bash -el {0}

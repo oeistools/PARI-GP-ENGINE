@@ -214,9 +214,10 @@ repository is not painted into a corner: the syntax definition is already a
 standalone file that any of them can use, and the engine already treats gp as
 an external program. A successor can depend on this rather than absorbing it.
 
-**Windows in CI.** The engine implements Windows (`cmd` instead of
-`/bin/sh`, and `install.ps1`), but no runner ever exercises it. The
-compatibility card says so plainly rather than implying it is tested.
+**Windows in CI.** Done in 0.3.0 (2026-11-30): conda-forge publishes a
+win-64 PARI/GP, and a `windows` job runs the whole suite, `install.ps1` with
+PowerShell 7 and `install.cmd` with Windows PowerShell 5.1 under a
+Restricted execution policy. It found five Windows bugs the first time.
 
 ### Decided against
 
