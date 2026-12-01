@@ -48,3 +48,7 @@ deno.lock
 
 # Python bytecode (tools/ imports gen_xml)
 __pycache__/
+
+# Notes for Claude Code: they stay on disk, never in git (CON-GIT-002)
+/CLAUDE.md
+/CLAUDE.local.md
