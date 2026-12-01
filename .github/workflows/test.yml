@@ -98,7 +98,9 @@ jobs:
           create-args: pari=2.19.1
           condarc: |
             channels: [conda-forge]
-          init-shell: bash powershell
+          # bash only: PowerShell gets the environment through PATH
+          # below (initialising it made the post step warn)
+          init-shell: bash
           cache-environment: true
 
       - uses: quarto-dev/quarto-actions/setup@v2
@@ -114,7 +116,7 @@ jobs:
       - name: Check prerequisites with install.ps1 (PowerShell 7)
         shell: pwsh
         run: |
-          micromamba activate pari
+          $env:PATH = "$env:MAMBA_ROOT_PREFIX\envs\pari\Library\bin;$env:PATH"
           ./install.ps1 -Check
 
       # What a stock Windows has: Windows PowerShell 5.1 and a
