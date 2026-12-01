@@ -76,7 +76,7 @@ backticks, which a shell would run as command substitution.
 
 ## Where things stand
 
-**v0.3.0 (2026-11-30) is the last release.** The project was reopened on
+**v0.3.0 (2026-12-01) is the last release.** The project was reopened on
 2026-11-30 (the maintainer's decision, after a review) for five
 improvements, all in 0.3.0: LaTeX output, structured diagnostics, export to
 JSON/CSV, the editor catalog and CI on Windows, which found and fixed five
