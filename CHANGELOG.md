@@ -71,6 +71,10 @@ catalog for editors and a tested Windows path, plus the fixes they brought.
   refuses to run `.ps1` scripts. `install.cmd` runs it for that one run
   without changing any setting; CI now checks it with Windows PowerShell 5.1
   under a Restricted policy, as well as `install.ps1` with PowerShell 7.
+- `install.ps1` reported that gp "did not evaluate 6*7" under Windows
+  PowerShell 5.1, the one Windows ships: 5.1 re-encodes text piped into a
+  program, and gp saw an invalid token. The check now gives gp its input in
+  a file. Found by the same CI step.
 
 - `install.ps1 -Check` never ran gp: in PowerShell `gp` is a built-in alias
   of `Get-ItemProperty`, which `Get-Command gp` finds first, so the check

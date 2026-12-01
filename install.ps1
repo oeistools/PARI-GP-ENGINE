@@ -75,7 +75,21 @@ function Test-PariGp {
     $ver = if ($raw -match 'Version\s+([0-9.]+)') { $Matches[1] } else { 'unknown' }
     Write-Ok "$Gp $ver at $($exe.Source)"
 
-    $answer = ("print(6*7)`nquit`n" | & $exe.Source -q -f 2>&1 | Out-String).Trim()
+    # gp reads its input from a file, not from a PowerShell pipe: Windows
+    # PowerShell 5.1 re-encodes piped text, and gp then sees an invalid
+    # token. WriteAllText writes UTF-8 without a BOM, with these LF endings.
+    $in = New-TemporaryFile
+    $out = New-TemporaryFile
+    try {
+        [System.IO.File]::WriteAllText($in.FullName, "print(6*7)`nquit`n")
+        Start-Process -FilePath $exe.Source -ArgumentList '-q', '-f' `
+            -NoNewWindow -Wait `
+            -RedirectStandardInput $in.FullName `
+            -RedirectStandardOutput $out.FullName
+        $answer = (Get-Content -Raw $out.FullName).Trim()
+    } finally {
+        Remove-Item $in.FullName, $out.FullName -ErrorAction SilentlyContinue
+    }
     if ($answer -eq '42') {
         Write-Ok "$Gp evaluates expressions correctly"
     } else {
