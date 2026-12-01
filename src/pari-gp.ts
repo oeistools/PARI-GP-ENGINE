@@ -1,3 +1,4 @@
+// (c) PARI-GP-ENGINE 2026
 /*
  * pari-gp.ts — a Quarto execution engine for PARI/GP.
  *

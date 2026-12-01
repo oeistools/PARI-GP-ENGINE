@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The README shows five badges (version, CI, Quarto, licence,
+  documentation): no badges for the release and Pages workflows or the
+  technologies, which the text already explains.
 - Every text file keeps to 79 characters per line and 72 in comments and
   docstrings; `make lint` and CI check it (`tools/check_widths.py`), and the
   TypeScript is in `deno fmt` format at that width. Nothing changes for
